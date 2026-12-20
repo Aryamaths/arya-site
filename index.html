@@ -76,6 +76,10 @@ main{flex:1;overflow-y:auto}
 .has-tts .listen{display:inline-flex}
 .pdfbtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .pdfbtn svg{width:15px;height:15px}
+.pdfcard{display:flex;align-items:center;gap:12px;margin-top:12px;width:100%;max-width:380px;border:1px solid var(--acc);background:var(--acc2);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;color:var(--ink)}
+.pdfcard .ic{flex:none;width:40px;height:48px;border-radius:6px;background:#dc2626;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px}
+.pdfcard b{display:block;font-size:14px}
+.pdfcard small{color:var(--mut);font-size:12.5px}
 .pdfbtn.hot{color:#fff;background:var(--acc);border-radius:999px;padding:8px 16px;margin-left:8px;animation:p2 1.6s 3}
 @keyframes p2{0%,100%{box-shadow:0 0 0 0 #d9770666}50%{box-shadow:0 0 0 8px #d9770600}}
 .dots{display:inline-flex;gap:5px;padding:8px 0}
@@ -286,6 +290,14 @@ async function run(row){
     row.querySelector(".listen").dataset.t=text;
     const asked=(hist[hist.length-2]||{}).text||"";
     if(/pdf|print|paper|worksheet|test/i.test(asked))row.querySelector(".pdfbtn").classList.add("hot");
+    // asked for a PDF: show a ready-to-save PDF file card
+    if(/pdf/i.test(asked)){
+      const c=document.createElement("button");c.type="button";c.className="pdfbtn pdfcard";
+      const name="Arya_"+(asked.match(/p\s*&\s*c|permutation|binomial|circle|straight line|sequence|probability|matrix|matrices|integration|limit/i)||["Paper"])[0].replace(/\W+/g,"_")+"_"+new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short"}).replace(/\s/g,"")+".pdf";
+      c.innerHTML='<span class="ic">PDF</span><span><b></b><small>Tap to open, then Share → Save to Files</small></span>';
+      c.querySelector("b").textContent=name;
+      row.querySelector(".body").appendChild(c);
+    }
     if(autoRead)say(text);
   }catch(x){
     row.remove();hist.pop();
@@ -417,7 +429,8 @@ chat.addEventListener("click",e=>{
   const msg=b.closest(".body").querySelector(".msg");if(!msg)return;
   const w=window.open("","_blank");if(!w){err("Please allow pop-ups to save as PDF.");return;}
   const date=new Date().toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arya – ${date}</title>
+  const fname=(b.querySelector("b")?.textContent||"Arya_"+date).replace(/\.pdf$/,"").replace(/[<>&"]/g,"");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fname}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>body{font:15px/1.65 "Plus Jakarta Sans",system-ui,sans-serif;color:#1a1a1a;max-width:760px;margin:0 auto;padding:28px 24px}
