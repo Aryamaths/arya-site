@@ -6,6 +6,9 @@
 <title>Arya – Your AI JEE Tutor</title>
 <meta name="description" content="Arya is an AI tutor by Deepak Sir for Maths, Physics and Chemistry: school, JEE, Olympiad, plus college and research maths. Ask by typing, speaking or sending a photo.">
 <meta name="theme-color" content="#d97706">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Arya">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23d97706'/%3E%3Cpath d='M6 19 12 5l6 14M8.5 14h7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,6 +32,7 @@ button,input,textarea{font:inherit;color:inherit}
 .iconbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600;font-size:14px}
 .iconbtn svg{width:16px;height:16px}
 .iconbtn[aria-pressed=false]{color:var(--mut)}
+@media (max-width:520px){.iconbtn .lbl{display:none}.iconbtn{padding:8px 12px}}
 
 main{flex:1;overflow-y:auto}
 #chat{max-width:760px;margin:0 auto;padding:8px 16px 24px}
@@ -94,6 +98,20 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
 .note{max-width:760px;margin:8px auto 0;font-size:13px;color:var(--mut);text-align:center}
 .note a{color:var(--mut)}
 
+#mode{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+#mode[data-m=hints]{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+#drawer{position:fixed;inset:0;background:#0006;z-index:8;display:flex;justify-content:flex-end}
+#drawer[hidden]{display:none}
+.dpanel{background:var(--panel);width:min(360px,90vw);height:100%;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.dhead b{font-size:18px}
+.dnote{margin:0 0 8px;color:var(--mut);font-size:13px}
+.ditem{display:flex;align-items:center;gap:6px}
+.ditem .open{flex:1;text-align:left;border:1px solid var(--line);background:none;border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.ditem .open:hover{border-color:var(--acc)}
+.ditem .open small{display:block;color:var(--mut);font-size:12px}
+.ditem .del{border:none;background:none;color:var(--mut);cursor:pointer;width:40px;height:44px;font-size:20px}
+.empty{color:var(--mut);font-size:14px}
 #gate{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:20px;z-index:9}
 #gate form{background:var(--panel);border-radius:18px;padding:22px;max-width:360px;width:100%}
 #gate h2{margin:0 0 6px;font-size:20px}
@@ -108,7 +126,8 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
   <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 13h9"/></svg></span>Arya</div>
   <div style="display:flex;gap:8px">
     <button class="iconbtn" id="spk" type="button" aria-pressed="true" style="display:none" title="Read Arya's replies aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span id="spkt">Voice on</span></button>
-    <button class="iconbtn" id="new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+    <button class="iconbtn" id="histbtn" type="button" title="Your past chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lbl">History</span></button>
+    <button class="iconbtn" id="new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New chat</span></button>
   </div>
 </div>
 
@@ -131,12 +150,15 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
         <label class="att" title="Attach a photo of the question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5 12.7 20.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg><input id="file" type="file" accept="image/*" hidden></label>
         <button type="button" id="mic" aria-label="Speak your question" title="Speak your question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button type="button" id="lang" title="Language you will speak in">हिं</button>
+        <button type="button" id="mode"></button>
       </div>
       <button id="send" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
   </form>
   <p class="note">Arya can make mistakes. Check important answers with your teacher. · <a href="/privacy.html">Privacy</a></p>
 </div>
+
+<div id="drawer" hidden><div class="dpanel"><div class="dhead"><b>Your chats</b><button type="button" class="iconbtn" id="dclose">Close</button></div><p class="dnote">Saved on this device only.</p><div id="dlist"></div></div></div>
 
 <div id="gate"><form id="gf">
   <h2>Enter access code</h2>
@@ -220,7 +242,7 @@ async function run(row){
   busy=true;upd();
   try{
     const msgs=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
-    const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json","x-arya-code":code},body:JSON.stringify({messages:msgs})});
+    const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json","x-arya-code":code},body:JSON.stringify({messages:msgs,mode})});
     if(r.status===401){pending=row;askCode();return;}
     if(!r.ok)throw new Error(r.status===429?"busy":"server");
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
@@ -237,6 +259,7 @@ async function run(row){
       }}
     if(!text.trim())throw new Error("empty");
     hist.push({role:"assistant",text});
+    saveChat();
     row.querySelector(".listen").dataset.t=text;
     if(autoRead)say(text);
   }catch(x){
@@ -256,6 +279,52 @@ $("f").addEventListener("submit",e=>{
   run(botRow());
 });
 
+/* ---------- Full solution / Hints switch ---------- */
+let mode=store.get("arya_mode")==="hints"?"hints":"solution";
+function setMode(){const b=$("mode");b.dataset.m=mode;b.textContent=mode==="solution"?"✓ Full solution":"💡 Hints";
+  b.title=mode==="solution"?"Arya solves the whole question. Tap to switch to Hints.":"Arya gives hints so you solve it yourself. Tap for Full solution.";}
+$("mode").addEventListener("click",()=>{mode=mode==="solution"?"hints":"solution";store.set("arya_mode",mode);setMode();});
+setMode();
+
+/* ---------- saved chats (on this device only) ---------- */
+const CH="arya_chats";let chatId=null;
+function allChats(){try{return JSON.parse(store.get(CH)||"[]")}catch(e){return []}}
+function saveChat(){
+  if(!hist.length)return;
+  if(!chatId)chatId=Date.now().toString(36);
+  const first=hist.find(m=>m.role==="user");
+  const rest=allChats().filter(c=>c.id!==chatId);
+  rest.unshift({id:chatId,title:(first?first.text:"Chat").slice(0,70),t:Date.now(),msgs:hist.map(m=>({role:m.role,text:m.text,img:!!m.image}))});
+  store.set(CH,JSON.stringify(rest.slice(0,30)));
+}
+function openChat(id){
+  const c=allChats().find(x=>x.id===id);if(!c)return;
+  chat.innerHTML="";chatId=c.id;hist=[];
+  for(const m of c.msgs){
+    if(m.role==="user"){userRow(m.text+(m.img?"  📷":""),null);}
+    else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;}
+    hist.push({role:m.role,text:m.text});
+  }
+  closeDrawer();down();
+}
+function listChats(){
+  const box=$("dlist");box.textContent="";const list=allChats();
+  if(!list.length){const p=document.createElement("p");p.className="empty";p.textContent="No saved chats yet. Ask Arya something!";box.appendChild(p);return;}
+  for(const c of list){
+    const row=document.createElement("div");row.className="ditem";
+    const b=document.createElement("button");b.type="button";b.className="open";b.textContent=c.title;
+    const s=document.createElement("small");s.textContent=new Date(c.t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});b.appendChild(s);
+    b.addEventListener("click",()=>openChat(c.id));
+    const d=document.createElement("button");d.type="button";d.className="del";d.textContent="×";d.setAttribute("aria-label","Delete this chat");
+    d.addEventListener("click",()=>{store.set(CH,JSON.stringify(allChats().filter(x=>x.id!==c.id)));if(chatId===c.id)chatId=null;listChats();});
+    row.append(b,d);box.appendChild(row);
+  }
+}
+function closeDrawer(){$("drawer").hidden=true;}
+$("histbtn").addEventListener("click",()=>{listChats();$("drawer").hidden=false;});
+$("dclose").addEventListener("click",closeDrawer);
+$("drawer").addEventListener("click",e=>{if(e.target.id==="drawer")closeDrawer();});
+
 /* ---------- speaking answers aloud (free, built into the phone) ---------- */
 const synth=window.speechSynthesis;let autoRead=true;
 function plain(t){return t.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,"$1 by $2").replace(/\\(cdot|times)/g," times ").replace(/\\([a-zA-Z]+)/g," $1 ").replace(/[$\\{}]/g,"").replace(/\^/g," power ").replace(/_/g," ").replace(/\*\*(.+?)\*\*/g,"$1").replace(/`/g,"").replace(/^#{1,4}\s+/gm,"").replace(/^>\s?/gm,"").replace(/^[-*•]\s+/gm,"");}
@@ -267,7 +336,15 @@ function say(t){
   const parts=s.match(/[^.!?।\n]+[.!?।]?/g)||[s];
   for(const p of parts){const x=p.trim();if(!x)continue;const u=new SpeechSynthesisUtterance(x);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hindi?"hi-IN":"en-IN";u.rate=1;synth.speak(u);}
 }
-if(synth){document.body.classList.add("has-tts");$("spk").style.display="flex";synth.getVoices();}
+if(synth){document.body.classList.add("has-tts");$("spk").style.display="flex";synth.getVoices();
+  if("onvoiceschanged" in synth)synth.onvoiceschanged=()=>synth.getVoices();}
+// iPhone and iPad only let a page speak after a tap has "woken up" the voice.
+// The first tap anywhere speaks a silent word, so later answers can be read aloud.
+let woke=false;
+function wake(){if(!synth||woke)return;woke=true;try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u);}catch(x){}}
+document.addEventListener("click",wake,true);
+document.addEventListener("touchend",wake,true);
+document.addEventListener("keydown",wake,true);
 chat.addEventListener("click",e=>{const b=e.target.closest(".listen");if(b&&b.dataset.t)say(b.dataset.t);});
 $("spk").addEventListener("click",()=>{autoRead=!autoRead;$("spk").setAttribute("aria-pressed",autoRead);$("spkt").textContent=autoRead?"Voice on":"Voice off";$("wave").style.display=autoRead?"":"none";if(!autoRead&&synth)synth.cancel();});
 
