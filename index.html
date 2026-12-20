@@ -281,6 +281,7 @@ async function run(row){
 }
 $("f").addEventListener("submit",e=>{
   e.preventDefault();
+  hush2();
   if(listening)stopRec();
   const text=q.value.trim();
   if(busy||(!text&&!img))return;
@@ -373,15 +374,16 @@ function pickVoice(hindi){
   }
   return vs.find(v=>/^en/.test(v.lang)&&good(v))||vs.find(v=>/^en/.test(v.lang))||null;
 }
+function hush2(){if(!synth)return;try{synth.pause();synth.cancel();synth.resume();synth.cancel();}catch(x){}}
 function say(t){
-  if(!synth||listening)return;synth.cancel();
+  if(!synth||listening)return;hush2();
   const s=plain(t),hindi=/[\u0900-\u097F]/.test(s),voice=pickVoice(hindi);
   // join sentences into longer pieces so the voice flows without stopping after every line
   const sent=s.replace(/\n+/g,". ").match(/[^.!?।]+[.!?।]*/g)||[s];
   const parts=[];let cur="";
   for(const x of sent){const y=x.trim();if(!y)continue;if((cur+" "+y).length>220&&cur){parts.push(cur);cur=y;}else cur=cur?cur+" "+y:y;}
   if(cur)parts.push(cur);
-  for(const p of parts){const u=new SpeechSynthesisUtterance(p);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hindi?"hi-IN":"en-IN";u.rate=0.95;u.pitch=1;synth.speak(u);}
+  setTimeout(()=>{for(const p of parts){const u=new SpeechSynthesisUtterance(p);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hindi?"hi-IN":"en-IN";u.rate=0.95;u.pitch=1;synth.speak(u);}},150);
 }
 if(synth){document.body.classList.add("has-tts");$("spk").style.display="flex";synth.getVoices();
   if("onvoiceschanged" in synth)synth.onvoiceschanged=()=>synth.getVoices();}
@@ -393,7 +395,7 @@ document.addEventListener("click",wake,true);
 document.addEventListener("touchend",wake,true);
 document.addEventListener("keydown",wake,true);
 chat.addEventListener("click",e=>{const b=e.target.closest(".listen");if(b&&b.dataset.t)say(b.dataset.t);});
-$("spk").addEventListener("click",()=>{autoRead=!autoRead;$("spk").setAttribute("aria-pressed",autoRead);$("spkt").textContent=autoRead?"Voice on":"Voice off";$("wave").style.display=autoRead?"":"none";if(!autoRead&&synth)synth.cancel();});
+$("spk").addEventListener("click",()=>{autoRead=!autoRead;$("spk").setAttribute("aria-pressed",autoRead);$("spkt").textContent=autoRead?"Voice on":"Voice off";$("wave").style.display=autoRead?"":"none";if(!autoRead)hush2();});
 
 /* ---------- speaking questions (free, built into Chrome and Safari) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -403,7 +405,7 @@ function stopRec(){clearTimeout(quiet);try{rec&&rec.stop();}catch(x){}}
 function startRec(){
   if(!SR)return;
   if(listening){stopRec();return;}
-  if(synth)synth.cancel();
+  hush2();
   rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
   base=q.value?q.value.replace(/\s*$/," "):"";talk=true;let finals="";
   rec.onstart=()=>{listening=true;$("mic").classList.add("on");q.placeholder="Listening… speak your question";hush();};
