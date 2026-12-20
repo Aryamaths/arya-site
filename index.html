@@ -105,6 +105,9 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
 .dpanel{background:var(--panel);width:min(360px,90vw);height:100%;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .dhead b{font-size:18px}
+#vbox{display:flex;flex-direction:column;gap:8px;padding:10px 0 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+#vbox[hidden]{display:none}
+#vsel{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:15px;min-height:44px}
 .dnote{margin:0 0 8px;color:var(--mut);font-size:13px}
 .ditem{display:flex;align-items:center;gap:6px}
 .ditem .open{flex:1;text-align:left;border:1px solid var(--line);background:none;border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
@@ -126,7 +129,7 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
   <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 13h9"/></svg></span>Arya</div>
   <div style="display:flex;gap:8px">
     <button class="iconbtn" id="spk" type="button" aria-pressed="true" style="display:none" title="Read Arya's replies aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span id="spkt">Voice on</span></button>
-    <button class="iconbtn" id="histbtn" type="button" title="Your past chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lbl">History</span></button>
+    <button class="iconbtn" id="histbtn" type="button" title="Your past chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lbl">History &amp; voice</span></button>
     <button class="iconbtn" id="new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New chat</span></button>
   </div>
 </div>
@@ -158,7 +161,7 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
   <p class="note">Arya can make mistakes. Check important answers with your teacher. · <a href="/privacy.html">Privacy</a></p>
 </div>
 
-<div id="drawer" hidden><div class="dpanel"><div class="dhead"><b>Your chats</b><button type="button" class="iconbtn" id="dclose">Close</button></div><p class="dnote">Saved on this device only.</p><div id="dlist"></div></div></div>
+<div id="drawer" hidden><div class="dpanel"><div class="dhead"><b>Your chats</b><button type="button" class="iconbtn" id="dclose">Close</button></div><div id="vbox" hidden><b style="font-size:15px">Arya's voice</b><select id="vsel" aria-label="Arya's voice"></select><button type="button" class="iconbtn" id="vtest">▶ Test voice</button></div><p class="dnote">Saved on this device only.</p><div id="dlist"></div></div></div>
 
 <div id="gate"><form id="gf">
   <h2>Enter access code</h2>
@@ -321,7 +324,17 @@ function listChats(){
   }
 }
 function closeDrawer(){$("drawer").hidden=true;}
-$("histbtn").addEventListener("click",()=>{listChats();$("drawer").hidden=false;});
+function fillVoices(){
+  if(!synth)return;const vs=synth.getVoices();const sel=$("vsel");sel.textContent="";
+  const list=vs.filter(v=>/^(en|hi)/i.test(v.lang)).sort((a,b)=>{const s=v=>(/IN/i.test(v.lang)?0:1);return s(a)-s(b)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name);});
+  const auto=document.createElement("option");auto.value="";auto.textContent="Automatic (best available)";sel.appendChild(auto);
+  for(const v of list){const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name+" · "+v.lang;sel.appendChild(o);}
+  sel.value=store.get("arya_voice")||"";if(sel.value!==(store.get("arya_voice")||""))sel.value="";
+  $("vbox").hidden=!list.length;
+}
+$("vsel").addEventListener("change",()=>{store.set("arya_voice",$("vsel").value);});
+$("vtest").addEventListener("click",()=>say("Hi, I'm Arya. Two plus two equals four. Let's solve your JEE doubts together!"));
+$("histbtn").addEventListener("click",()=>{fillVoices();listChats();$("drawer").hidden=false;});
 $("dclose").addEventListener("click",closeDrawer);
 $("drawer").addEventListener("click",e=>{if(e.target.id==="drawer")closeDrawer();});
 
@@ -341,6 +354,7 @@ function plain(t){return t
   .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✓✅💡]/gu,"").replace(/[ \t]+/g," ");}
 // pick the best-sounding voice the device has (Enhanced / Premium voices sound much smoother)
 function pickVoice(hindi){
+  const want=store.get("arya_voice");if(want){const v=synth.getVoices().find(x=>x.voiceURI===want);if(v)return v;}
   const vs=synth.getVoices();const id=v=>(v.name+" "+v.voiceURI).toLowerCase();
   const good=v=>/enhanced|premium|neural|natural|google/.test(id(v));
   const rank=v=>/premium/.test(id(v))?3:/enhanced|neural|natural/.test(id(v))?2:/google/.test(id(v))?1:0;
