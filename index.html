@@ -255,7 +255,9 @@ $("gf").addEventListener("submit",e=>{e.preventDefault();code=$("gcode").value.t
 /* ---------- talking to the server ---------- */
 async function run(row){
   const out=row.querySelector(".msg"),srcs=row.querySelector(".srcs");
-  const seen=new Set();let text="",stop="",broke=false;
+  const seen=new Set();let text="",stop="",broke=false,pend=false,lastTex=0;
+  const paint=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;out.innerHTML=md(text);
+    const now=Date.now();if(now-lastTex>600){tex(out);lastTex=now;}down();},120);};
   busy=true;upd();
   try{
     const msgs=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
@@ -268,7 +270,7 @@ async function run(row){
     for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;
         let ev;try{ev=JSON.parse(line)}catch(x){continue}
-        if(ev.t==="text"){text+=ev.v;out.innerHTML=md(text);tex(out);down();}
+        if(ev.t==="text"){text+=ev.v;paint();}
         else if(ev.t==="search"&&!text){out.innerHTML='<span class="status"></span>';out.firstChild.textContent="Searching the web"+(ev.q?": "+ev.q:"")+" …";}
         else if(ev.t==="src"&&/^https:\/\//.test(ev.url)&&!seen.has(ev.url)&&seen.size<6){seen.add(ev.url);
           const a=document.createElement("a");a.href=ev.url;a.target="_blank";a.rel="noopener noreferrer";
@@ -278,6 +280,7 @@ async function run(row){
         else if(ev.t==="error"){if(!text){const e=new Error(ev.v==="overloaded_error"?"busy":"server");e.info=[ev.v,ev.m].filter(Boolean).join(" · ");throw e;}broke=true;}
       }}
     if(!text.trim())throw new Error("empty");
+    setTimeout(()=>{out.innerHTML=md(text);tex(out);down();},130);
     hist.push({role:"assistant",text});
     // answer got cut off: offer to continue
     if(broke||(stop&&stop!=="end_turn")||!stop){
