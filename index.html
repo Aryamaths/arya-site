@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Arya">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23d97706'/%3E%3Cpath d='M6 19 12 5l6 14M8.5 14h7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -199,6 +199,28 @@ textarea{font-family:inherit;font-size:17px}
 }
 body:not(.has-sr) #lang{display:none!important}
 textarea:focus-visible{outline:none}
+.boardbtn{display:inline-flex;margin:6px 0 0 14px;border:1px solid var(--acc);background:var(--acc2);color:var(--acct);border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:5px 12px;min-height:32px;align-items:center;gap:6px}
+#board{position:fixed;inset:0;z-index:9;background:#0b120f;display:flex;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#board[hidden]{display:none}
+.bframe{flex:1;display:flex;flex-direction:column;border:10px solid #6b4a2b;border-radius:14px;box-shadow:inset 0 0 60px #0008,0 10px 40px #000a;
+  background-color:#21392e;background-image:radial-gradient(ellipse at 30% 20%,#2c4c3d 0%,transparent 60%),radial-gradient(ellipse at 80% 90%,#192d23 0%,transparent 55%);overflow:hidden}
+.btop{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px dashed #f4f1e833}
+.btop b{font-family:"Kalam",cursive;font-size:20px;color:#f6d365}
+.bctl{display:flex;gap:6px}
+.bctl button{width:40px;height:40px;border-radius:10px;border:1px solid #f4f1e840;background:#ffffff10;color:#f4f1e8;font-size:16px;cursor:pointer}
+#bsurf{flex:1;overflow-y:auto;padding:16px 20px 40px;font-family:"Kalam",cursive;font-size:21px;line-height:1.55;color:#f4f1e8;cursor:pointer}
+#bsurf .katex{font-size:1.02em;color:#fffdf5}
+#bsurf h3{font-family:"Kalam",cursive;color:#f6d365;font-size:24px;margin:14px 0 4px;font-weight:700}
+#bsurf p{margin:0 0 8px}
+#bsurf strong{color:#ffe08a}
+#bsurf .fx{border:2px solid #f6d36599;border-radius:10px;padding:6px 12px;margin:10px 0;background:#ffffff08;font-weight:400}
+#bsurf .bli{padding-left:22px;position:relative;margin:0 0 6px}
+#bsurf .bli::before{content:attr(data-n);position:absolute;left:0;color:#f6d365}
+#bsurf .bstep.now{text-shadow:0 0 10px #ffffff22}
+.bfoot{padding:6px 12px;color:#f4f1e899;font-family:"Hind",sans-serif;font-size:13px;text-align:center}
+@media (prefers-reduced-motion:no-preference){#bsurf .write{animation:chalk 1.1s ease-out both}}
+@keyframes chalk{from{clip-path:inset(0 100% 0 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
+@media (max-width:520px){#bsurf{font-size:18px;padding:12px 14px 40px}#bsurf h3{font-size:21px}.bframe{border-width:7px}.boardbtn{margin-left:0;margin-top:8px}}
 .box:focus-within{border-color:var(--acc)}
 </style>
 </head>
@@ -248,6 +270,21 @@ textarea:focus-visible{outline:none}
 </div>
 
 <button type="button" id="stopv" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop speaking</button>
+
+<div id="board" hidden role="dialog" aria-label="Arya's board">
+  <div class="bframe">
+    <div class="btop"><b>Arya's board</b>
+      <div class="bctl">
+        <button type="button" id="bprev" aria-label="Previous step">⏮</button>
+        <button type="button" id="bplay" aria-label="Pause">⏸</button>
+        <button type="button" id="bnext" aria-label="Next step">⏭</button>
+        <button type="button" id="bclose" aria-label="Close board">✕</button>
+      </div>
+    </div>
+    <div id="bsurf"></div>
+    <div class="bfoot" id="bfoot"></div>
+  </div>
+</div>
 
 <div id="drawer" hidden><div class="dpanel"><div class="dhead"><b>Your chats</b><button type="button" class="iconbtn" id="dclose">Close</button></div><div id="vbox" hidden><b style="font-size:15px">Arya's voice</b><select id="vsel" aria-label="Arya's voice"></select><button type="button" class="iconbtn" id="vtest">▶ Test voice</button></div><p class="dnote">Saved on this device only.</p><div id="dlist"></div></div></div>
 
@@ -309,7 +346,7 @@ function userRow(text,url){
 }
 function botRow(){
   const r=document.createElement("div");r.className="row a";
-  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><i></i><i></i><i></i></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button></div>';
+  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><i></i><i></i><i></i></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn">🧑‍🏫 Board pe samjhao</button></div>';
   chat.appendChild(r);return r;
 }
 function err(t){const d=document.createElement("p");d.className="err";d.textContent=t;chat.appendChild(d);down();}
@@ -519,6 +556,54 @@ document.addEventListener("click",wake,true);
 document.addEventListener("touchend",wake,true);
 document.addEventListener("keydown",wake,true);
 chat.addEventListener("click",e=>{const b=e.target.closest(".listen");if(b&&b.dataset.t)say(b.dataset.t);});
+
+/* ---------- "Board pe samjhao": the answer is written on a chalkboard step by step, and spoken ---------- */
+const B={steps:[],i:-1,playing:true,token:0};
+function boardSteps(msg){
+  const out=[];
+  for(const el of msg.children){
+    if(el.matches("ul,ol")){let n=0;
+      for(const li of el.children){const c=document.createElement("div");c.className="bstep bli";c.innerHTML=li.innerHTML;
+        c.dataset.n=el.tagName==="OL"?(++n)+".":"•";out.push(c);}
+    }else if(!el.matches("hr")){const c=el.cloneNode(true);c.classList.add("bstep");out.push(c);}
+  }
+  return out;
+}
+function bstatus(){$("bplay").textContent=B.playing?"⏸":"▶";$("bplay").setAttribute("aria-label",B.playing?"Pause":"Play");
+  $("bfoot").textContent=B.steps.length?("Step "+Math.max(1,B.i+1)+" of "+B.steps.length+(B.i>=B.steps.length-1?" · done":" · tap the board for the next step")):"";}
+function speakThen(text,done){
+  const tk=++B.token;const words=text.split(/\s+/).length;
+  const finish=()=>{if(tk===B.token){B.token++;done();}};
+  if(!synth||!autoRead){setTimeout(finish,Math.max(1800,words*380));return;}
+  hush2();
+  setTimeout(()=>{if(tk!==B.token)return;
+    const voice=pickVoice(/[\u0900-\u097F]/.test(text));
+    const parts=text.match(/[^.!?।]+[.!?।]*/g)||[text];let left=parts.length;
+    for(const p of parts){const u=new SpeechSynthesisUtterance(p.trim()||" ");if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang="en-IN";u.rate=0.95;
+      u.onend=u.onerror=()=>{if(--left<=0)finish();};synth.speak(u);}
+    setTimeout(finish,words*700+5000); // safety net if the phone never says "finished"
+  },150);
+}
+function bshow(i){
+  const el=B.steps[i];$("bsurf").querySelectorAll(".now").forEach(x=>x.classList.remove("now"));
+  el.classList.add("write","now");$("bsurf").appendChild(el);
+  el.scrollIntoView({behavior:"smooth",block:"end"});bstatus();
+  speakThen(plain(el.textContent),()=>{if(B.playing&&B.i===i)setTimeout(()=>{if(B.playing&&B.i===i)bnext();},500);});
+}
+function bnext(){if(B.i>=B.steps.length-1){B.playing=false;bstatus();return;}B.i++;bshow(B.i);}
+function bstop(){B.token++;hush2();}
+function openBoard(msg){
+  bstop();B.steps=boardSteps(msg);B.i=-1;B.playing=true;$("bsurf").textContent="";
+  $("board").hidden=false;bstatus();setTimeout(bnext,350);
+}
+chat.addEventListener("click",e=>{const b=e.target.closest(".boardbtn");if(!b)return;const m=b.closest(".body").querySelector(".msg");if(m)openBoard(m);});
+$("bsurf").addEventListener("click",()=>{bstop();B.playing=true;bnext();});
+$("bnext").addEventListener("click",()=>{bstop();B.playing=true;bnext();});
+$("bprev").addEventListener("click",()=>{bstop();B.playing=false;
+  if(B.i>0){B.steps[B.i].remove();B.i--;const cur=B.steps[B.i];cur.classList.add("now");cur.scrollIntoView({block:"end"});}bstatus();});
+$("bplay").addEventListener("click",()=>{if(B.playing){B.playing=false;bstop();bstatus();}else{B.playing=true;bstatus();bnext();}});
+$("bclose").addEventListener("click",()=>{B.playing=false;bstop();$("board").hidden=true;});
+document.addEventListener("keydown",e=>{if($("board").hidden)return;if(e.key==="Escape")$("bclose").click();else if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();$("bnext").click();}else if(e.key==="ArrowLeft")$("bprev").click();});
 // open the answer in a clean page and print it (Print → Save as PDF)
 chat.addEventListener("click",e=>{
   const b=e.target.closest(".pdfbtn");if(!b)return;
@@ -553,12 +638,20 @@ function startRec(){
   if(!SR)return;
   if(listening){stopRec();return;}
   hush2();
-  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=!/Android/i.test(navigator.userAgent);rec.maxAlternatives=1;
   base=q.value?q.value.replace(/\s*$/," "):"";talk=true;let finals="";
   rec.onstart=()=>{listening=true;$("mic").classList.add("on");q.placeholder="Listening… speak your question";hush();};
-  rec.onresult=e=>{let interim="";finals="";
-    for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finals+=r[0].transcript+" ";else interim+=r[0].transcript;}
-    q.value=(base+finals+interim).replace(/\s+/g," ").trimStart();upd();hush();};
+  rec.onresult=e=>{let interim="";const fin=[];
+    for(let i=0;i<e.results.length;i++){const r=e.results[i],t=r[0].transcript.trim();if(!t)continue;
+      if(r.isFinal){
+        // some phones send the same words again, or the whole sentence again plus a bit more: keep one copy
+        const last=fin[fin.length-1]||"";
+        if(t===last||last.endsWith(t))continue;
+        if(last&&t.startsWith(last))fin[fin.length-1]=t;else fin.push(t);
+      }else interim=t;}
+    finals=fin.join(" ");
+    if(interim&&finals.endsWith(interim))interim="";
+    q.value=(base+finals+" "+interim).replace(/\s+/g," ").trimStart();upd();hush();};
   rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){err("Microphone is blocked. Allow the mic for this site in your browser settings.");talk=false;}};
   rec.onend=()=>{listening=false;clearTimeout(quiet);$("mic").classList.remove("on");q.placeholder="Ask any JEE question…";
     if(talk&&q.value.trim()&&!busy){talk=false;$("f").requestSubmit();}else talk=false;};
