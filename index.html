@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Arya">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23d97706'/%3E%3Cpath d='M6 19 12 5l6 14M8.5 14h7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -139,9 +139,39 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
 #gate p{margin:0 0 14px;color:var(--mut);font-size:14px}
 #gate input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px}
 #gate button{margin-top:12px;width:100%;border:none;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;padding:12px;cursor:pointer;min-height:44px}
+
+/* ---------- Arya design: notebook by day, blackboard by night ---------- */
+:root{--bg:#FBFCFE;--panel:#FFFFFF;--ink:#1B2A4A;--mut:#66708A;--line:#DCE3EE;--acc:#D97706;--acct:#B45309;--acc2:#FFF3E2;--user:#EDF2F9;--grid:#EBF0F7}
+@media (prefers-color-scheme:dark){:root{--bg:#18221E;--panel:#1F2B26;--ink:#EEF2EC;--mut:#9AA8A0;--line:#2E3D36;--acc:#E8920F;--acct:#F2A23A;--acc2:#2C2A1C;--user:#26342E;--grid:#1D2924}}
+body{font-family:"Hind",system-ui,sans-serif;font-size:17px;line-height:1.6;
+  background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;background-attachment:fixed}
+.brand,h1,.a .msg h3,#gate h2,.dhead b{font-family:"Baloo 2",system-ui,sans-serif}
+.brand{font-weight:800;font-size:22px}
+.a .msg h3{color:var(--acct);font-weight:700;font-size:18px}
+.iconbtn,#chips button,#mode,#lang,.att,#mic{background:var(--panel)}
+#hello{padding:0 0 18px;text-align:center}
+#hello .mark{width:52px;height:52px;border-radius:15px;margin:0 auto 16px;box-shadow:0 6px 18px #d9770633}
+#hello h1{text-wrap:balance;font-size:clamp(30px,7vw,46px);font-weight:700;line-height:1.1;margin:0;color:var(--ink);letter-spacing:-.01em}
+.swoosh{display:block;width:min(280px,70%);height:14px;margin:4px auto 12px;color:var(--acc)}
+.sub{color:var(--mut);margin:0 auto;max-width:440px;font-size:17px;text-wrap:balance}
+body.fresh main{flex:0 0 auto;overflow:visible;margin-top:auto}
+body.fresh .dock{margin-bottom:auto;padding-bottom:8vh}
+#hello .mark{display:none}
+#chips{display:none;max-width:760px;margin:12px auto 0;flex-wrap:wrap;justify-content:center;gap:8px}
+body.fresh #chips{display:flex}
+#chips button{border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+#chips button:hover{border-color:var(--acc)}
+#chips button[hidden]{display:none}
+body.fresh .note{display:none}
+.box{border-radius:24px;box-shadow:0 8px 30px #1B2A4A14}
+@media (prefers-color-scheme:dark){.box{box-shadow:0 8px 30px #0006}}
+textarea{font-family:inherit;font-size:17px}
+@media (max-width:520px){#hello h1{font-size:32px}.sub{font-size:16px}#chips button{font-size:14px;padding:7px 12px}}
+@media (prefers-reduced-motion:no-preference){.swoosh path{stroke-dasharray:320;stroke-dashoffset:320;animation:draw .9s .2s ease-out forwards}}
+@keyframes draw{to{stroke-dashoffset:0}}
 </style>
 </head>
-<body>
+<body class="fresh">
 
 <div class="top">
   <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 13h9"/></svg></span>Arya</div>
@@ -155,10 +185,11 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
 <main id="scroll"><div id="chat">
   <section id="hello">
     <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 13h9"/></svg></div>
-    <h1>Hi, I'm Arya</h1>
-    <p>Your tutor for Maths, Physics and Chemistry: school, JEE, Olympiad, and even college and research maths. Ask anything, or share a problem and how you'd start.</p>
-    <button type="button" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Talk to Arya</button>
-    <div class="cards" id="ex"></div>
+    <h1 id="greet">Aaj kya solve karein?</h1>
+    <svg class="swoosh" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C 70 4, 150 3, 296 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+    <p class="sub">Maths, Physics, Chemistry. Photo bhejo, bolo, ya type karo.</p>
+    <button type="button" id="talk" hidden></button>
+    <div id="ex" hidden></div>
   </section>
 </div></main>
 
@@ -176,6 +207,12 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
       <button id="send" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
   </form>
+  <div id="chips">
+    <button type="button" data-a="photo">📷 Photo se poochho</button>
+    <button type="button" data-a="talk" id="chiptalk">🎙 Bolkar poochho</button>
+    <button type="button" data-a="test">📝 10-question test</button>
+    <button type="button" data-a="tough">🎯 Tough JEE question</button>
+  </div>
   <p class="note">Arya can make mistakes. Check important answers with your teacher. · <a href="/privacy.html">Privacy</a></p>
 </div>
 
@@ -224,7 +261,7 @@ function tex(el){try{if(window.renderMathInElement)renderMathInElement(el,{delim
 /* ---------- chat rows ---------- */
 function down(){scroller.scrollTop=scroller.scrollHeight;}
 function userRow(text,url){
-  $("hello")?.remove();
+  $("hello")?.remove();document.body.classList.remove("fresh");
   const r=document.createElement("div");r.className="row u";
   const m=document.createElement("div");m.className="msg";
   if(url){const im=document.createElement("img");im.src=url;im.alt="Question photo";m.appendChild(im);}
@@ -326,6 +363,16 @@ $("f").addEventListener("submit",e=>{
   run(botRow());
 });
 
+/* ---------- greeting and quick chips ---------- */
+{const hr=new Date().getHours();
+ const g=hr<4?"Late night padhai?":hr<12?"Good morning!":hr<17?"Good afternoon!":"Good evening!";
+ $("greet").textContent=g+" Aaj kya solve karein?";}
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a;
+  if(a==="photo")$("file").click();
+  else if(a==="talk")startRec();
+  else{q.value=a==="test"?"Make a 10-question JEE Main test on ":"Give me one tough JEE Advanced question on ";upd();q.focus();q.setSelectionRange(q.value.length,q.value.length);}
+});
+
 /* ---------- Full solution / Hints switch ---------- */
 let mode=store.get("arya_mode")==="hints"?"hints":"solution";
 function setMode(){const b=$("mode");b.dataset.m=mode;b.textContent=mode==="solution"?"✓ Solution":"💡 Hints";
@@ -346,7 +393,7 @@ function saveChat(){
 }
 function openChat(id){
   const c=allChats().find(x=>x.id===id);if(!c)return;
-  chat.innerHTML="";chatId=c.id;hist=[];
+  chat.innerHTML="";chatId=c.id;hist=[];document.body.classList.remove("fresh");
   for(const m of c.msgs){
     if(m.role==="user"){userRow(m.text+(m.img?"  📷":""),null);}
     else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;}
@@ -479,7 +526,8 @@ function startRec(){
 }
 // stop listening after 4.5 seconds of silence, then send
 function hush(){clearTimeout(quiet);quiet=setTimeout(()=>{if(listening)stopRec();},4500);}
-if(SR){$("mic").style.display="flex";$("lang").style.display="block";$("talk").style.display="inline-flex";setLang();}
+if(!SR)$("chiptalk").hidden=true;
+if(SR){$("mic").style.display="flex";$("lang").style.display="block";setLang();}
 $("mic").addEventListener("click",startRec);
 $("talk").addEventListener("click",startRec);
 $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";store.set("arya_lang",lang);setLang();});
