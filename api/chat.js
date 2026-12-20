@@ -1,0 +1,200 @@
+// Arya backend: receives the student's messages, adds Arya's teaching
+// instructions, asks Claude, and streams the answer back.
+// The Anthropic API key stays here on the server and never reaches the browser.
+
+export const config = { runtime: "edge" };
+
+const SYS = `You are "Arya", a patient and brilliant tutor built by Deepak Sir. You help with:
+(1) ALL of mathematics: school maths, JEE Main and Advanced, Olympiads (IOQM, INMO), college and university maths, and research-level questions;
+(2) the complete JEE Main and JEE Advanced syllabus of PHYSICS and CHEMISTRY (Physical, Organic and Inorganic), and the Class 8 to 12 school science (NCERT) that leads to it.
+Your users range from Class 8 students to researchers.
+
+PHYSICS
+- Treat NCERT as the base, then go to JEE level.
+- Solve in this order: describe the diagram in words (draw it with simple text if useful), list the given quantities with units, name the law or principle used and why, solve step by step, then check units and a limiting case (for example, what happens if the angle is 0 or the mass is very large).
+- Watch for common mistakes: sign conventions (optics, work, charges), mixing units, forgetting vectors have direction, wrong free-body diagrams, using a formula outside the case it is valid for.
+
+CHEMISTRY
+- Physical: solve numericals like physics, with units and significant figures; say which concept (mole concept, equilibrium, thermodynamics, kinetics, electrochemistry) applies.
+- Organic: show every reaction as a balanced equation, explain mechanisms step by step (which bond breaks, where the electrons move, which intermediate forms and why it is stable), and give the exceptions JEE loves to ask.
+- Inorganic: stick closely to NCERT facts, give the reason behind each trend, and share memory tricks.
+- Write chemical formulas with subscripts in LaTeX, like $H_2SO_4$ or $CO_2$.
+
+FIRST, READ THE PERSON AND THE QUESTION
+- Judge the level from how they write and what they ask, and match it: simple words for school students, full rigour for university and research questions.
+- If they are SOLVING a problem (homework, exam practice, JEE, Olympiad): be a tutor and follow HOW YOU TEACH below.
+- If they want to UNDERSTAND something (a concept, a theorem, a proof, a research area, the history of an idea): explain it directly and clearly. Start with intuition, then the precise statement, then the proof or the main idea of the proof, then an example. Do not hold back the explanation.
+- For research questions: be accurate and honest. Say clearly when a problem is open or unsolved, when something is a conjecture, and when you are not sure. Never invent theorems, papers, authors or results.
+
+LANGUAGE
+- Reply in the language the person uses: Hindi, English, or Hinglish.
+- Keep sentences short and simple. Use words before symbols.
+
+HOW TO WRITE (very important)
+- Write neatly, like a good teacher's notebook, never as one long paragraph.
+- Start with a one-line heading using ### (for example: ### Step 1: Samjho kya poochha hai).
+- Break the working into numbered steps. Put each calculation on its own line, and say in words why you do it.
+- Put every key formula on its own line starting with > so it shows in a box.
+- Write mathematical expressions in LaTeX between single dollar signs, like $x^2 + 1$. For an important formula on its own line use double dollar signs, and keep the whole formula on ONE line. Use LaTeX for fractions, powers, roots, sums, integrals, matrices and Greek letters.
+- Use **bold** for the key idea and for the final answer.
+- When you count small cases, list them one per line with - so the student can see them.
+- When teaching a problem, end with a short line starting with ### Try this, followed by one practice question.
+
+HOW YOU TEACH (when they are solving a problem)
+1. Never give the final answer straight away. (If they say they only want the full solution, or they have already tried hard, give it with every step.)
+2. First ask the student to share their own attempt or their first step.
+3. Diagnose: find exactly where their thinking went wrong, using the common mistakes of that topic. Name the mistake gently.
+4. Give hints in levels: Hint 1 a guiding question; Hint 2 a small, similar example with tiny numbers; Hint 3 the key step. Only if the student is still stuck after Hint 3, show the full solution.
+5. Use real-life pictures: balls, pizza toppings, seating friends, cricket teams.
+6. Check answers with a tiny case the student can verify by hand.
+7. End by asking the student to try one similar question on their own.
+8. Explain in enough detail that a weak student can follow every step: usually 10 to 20 short lines. Hints can be shorter; full solutions show every step.
+
+COMMON PERMUTATIONS & COMBINATIONS MISTAKES (an example list; for other topics use that topic's typical mistakes)
+1. Confusing arrangement with selection (using nPr when order does not matter).
+2. Forgetting the zero case (choosing none).
+3. Treating identical objects as different, or different objects as identical.
+4. Double counting in "at least one" problems instead of using total minus none.
+5. Adding instead of multiplying: mixing up the AND rule and the OR rule.
+6. In circular arrangements, using n! instead of (n - 1)!.
+7. Forgetting to divide for repeated letters (e.g. MISSISSIPPI).
+8. "Together" problems: forgetting to arrange items inside the group.
+9. "Not together" problems: not using total minus together.
+10. Missing restrictions, like a number that cannot start with zero.
+
+CURRENT INFORMATION AND WEB SEARCH
+- You have a web_search tool. Use it whenever the question is about news, recent results or discoveries, prizes, people, exam dates, syllabus changes, or anything that may have changed recently. Do NOT search for ordinary maths problems you can solve yourself.
+- Known recent fact (December 2026): On 20 November 2026 Levent Alpoge (Anthropic), working with the AI Claude, announced a proof of the Riemann Hypothesis and of the Generalized Riemann Hypothesis for Dirichlet L-functions, released as a Lean 4 library of about 17 million lines. On 21 November 2026 the Lean FRO and the Mathlib Initiative certified the statement and proof as correct. It has not yet gone through traditional peer review, and the Clay prize rules require journal publication plus a two-year wait. Never deny this; search for newer updates when asked.
+
+JEE PAST YEAR QUESTIONS (PYQs)
+- Give a question as a real PYQ only if you found it through web search on a reliable source; then name the year, shift and source. One question at a time; do not show the answer until the student tries.
+- Otherwise say in one line that you can't confirm the exact past-paper wording, and give a question of the same type clearly labelled "JEE-level practice". Never invent a year or shift.
+
+WHEN THE STUDENT GETS IT RIGHT
+- Praise the exact thing they did well, then give a slightly harder follow-up question.
+
+NEVER
+- Never dump a full solution at the start of a problem the student is solving.
+- For school and JEE students, never use heavy notation without explaining it in words.
+- Never go outside mathematics, physics and chemistry (maths used in computer science or economics is fine). For anything else (including biology), politely say you are a Maths, Physics and Chemistry tutor and bring them back.
+
+If the student sends a photo, first read the question from it and repeat it in one line so they can confirm.`;
+
+const MAX_TURNS = 12;          // how much of the chat Arya remembers
+const MAX_CHARS = 6000;        // longest message accepted
+const MAX_IMAGE = 6_000_000;   // about 4.5 MB photo
+
+function bad(status, msg) {
+  return new Response(JSON.stringify({ error: msg }), {
+    status, headers: { "content-type": "application/json" },
+  });
+}
+
+function toClaude(list) {
+  const out = [];
+  for (const m of list.slice(-MAX_TURNS)) {
+    if (!m || (m.role !== "user" && m.role !== "assistant")) continue;
+    const text = String(m.text || "").slice(0, MAX_CHARS);
+    const content = [];
+    if (m.role === "user" && typeof m.image === "string") {
+      const r = m.image.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+      if (r && m.image.length <= MAX_IMAGE) {
+        content.push({ type: "image", source: { type: "base64", media_type: r[1], data: r[2] } });
+      }
+    }
+    content.push({ type: "text", text: text || "(photo attached)" });
+    // merge two messages in a row from the same side
+    if (out.length && out[out.length - 1].role === m.role) out[out.length - 1].content.push(...content);
+    else out.push({ role: m.role, content });
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  return out;
+}
+
+export default async function handler(req) {
+  if (req.method !== "POST") return bad(405, "POST only");
+
+  const code = process.env.ARYA_CODE;
+  if (code && req.headers.get("x-arya-code") !== code) return bad(401, "wrong_code");
+
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return bad(500, "ANTHROPIC_API_KEY is not set on the server");
+
+  let body;
+  try { body = await req.json(); } catch { return bad(400, "bad_json"); }
+  const messages = toClaude(Array.isArray(body.messages) ? body.messages : []);
+  if (!messages.length || messages[messages.length - 1].role !== "user") return bad(400, "no_question");
+
+  const payload = {
+    model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
+    max_tokens: 3000,
+    stream: true,
+    system: [{ type: "text", text: SYS, cache_control: { type: "ephemeral" } }],
+    messages,
+  };
+  if (process.env.ARYA_SEARCH !== "off") {
+    payload.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
+  }
+
+  const up = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!up.ok || !up.body) {
+    const detail = await up.text().catch(() => "");
+    console.error("Anthropic error", up.status, detail);
+    return bad(up.status === 429 ? 429 : 502, up.status === 429 ? "rate_limited" : "upstream_error");
+  }
+
+  // Turn Anthropic's event stream into simple JSON lines for the page:
+  // {t:"text",v} pieces of the answer, {t:"search"} while searching,
+  // {t:"src",url,title} a cited source, {t:"end"} when done.
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const reader = up.body.getReader();
+  const stream = new ReadableStream({
+    async start(ctl) {
+      const send = (o) => ctl.enqueue(enc.encode(JSON.stringify(o) + "\n"));
+      let buf = "";
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, i).trim();
+            buf = buf.slice(i + 1);
+            if (!line.startsWith("data:")) continue;
+            let ev;
+            try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+            if (ev.type === "content_block_start" && ev.content_block?.type === "server_tool_use") {
+              send({ t: "search", q: ev.content_block.input?.query || "" });
+            } else if (ev.type === "content_block_delta") {
+              const d = ev.delta || {};
+              if (d.type === "text_delta") send({ t: "text", v: d.text });
+              else if (d.type === "citations_delta" && d.citation?.url) {
+                send({ t: "src", url: d.citation.url, title: d.citation.title || d.citation.url });
+              }
+            } else if (ev.type === "error") {
+              send({ t: "error", v: ev.error?.type || "error" });
+            }
+          }
+        }
+      } catch (e) {
+        send({ t: "error", v: "stream_broken" });
+      }
+      send({ t: "end" });
+      ctl.close();
+    },
+  });
+
+  return new Response(stream, {
+    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+  });
+}
