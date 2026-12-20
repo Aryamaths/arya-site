@@ -341,10 +341,12 @@ function plain(t){return t
   .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✓✅💡]/gu,"").replace(/[ \t]+/g," ");}
 // pick the best-sounding voice the device has (Enhanced / Premium voices sound much smoother)
 function pickVoice(hindi){
-  const vs=synth.getVoices();const good=v=>/enhanced|premium|neural|natural|google/i.test(v.name);
+  const vs=synth.getVoices();const id=v=>(v.name+" "+v.voiceURI).toLowerCase();
+  const good=v=>/enhanced|premium|neural|natural|google/.test(id(v));
+  const rank=v=>/premium/.test(id(v))?3:/enhanced|neural|natural/.test(id(v))?2:/google/.test(id(v))?1:0;
   for(const l of (hindi?["hi-IN"]:["en-IN","hi-IN"])){
-    const c=vs.filter(v=>v.lang.replace("_","-")===l);
-    if(c.length)return c.find(good)||c.find(v=>!v.localService)||c[0];
+    const c=vs.filter(v=>v.lang.replace("_","-")===l&&!/siri/.test(id(v)));
+    if(c.length)return c.slice().sort((a,b)=>rank(b)-rank(a))[0];
   }
   return vs.find(v=>/^en/.test(v.lang)&&good(v))||vs.find(v=>/^en/.test(v.lang))||null;
 }
