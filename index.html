@@ -169,6 +169,37 @@ textarea{font-family:inherit;font-size:17px}
 @media (max-width:520px){#hello h1{font-size:32px}.sub{font-size:16px}#chips button{font-size:14px;padding:7px 12px}}
 @media (prefers-reduced-motion:no-preference){.swoosh path{stroke-dasharray:320;stroke-dashoffset:320;animation:draw .9s .2s ease-out forwards}}
 @keyframes draw{to{stroke-dashoffset:0}}
+@media (max-width:520px){
+  body{font-size:15.5px;line-height:1.55}
+  .katex{font-size:1em}
+  .a .msg h3{font-size:16px;margin:12px 0 4px}
+  .a .msg p{margin:0 0 8px}
+  .row{margin:14px 0;gap:10px}
+  .a .av{width:26px;height:26px;border-radius:8px}
+  .u .msg{padding:8px 13px}
+  .top{padding:6px 10px}
+  .brand{font-size:19px;gap:8px}.brand .mark{width:26px;height:26px;border-radius:8px}
+  .iconbtn{min-height:38px;padding:6px 10px}
+  /* chat box on one line while chatting; Language and Solution/Hints appear when typing */
+  body:not(.fresh) .dock{padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+  body:not(.fresh) .box{display:grid;grid-template-columns:auto 1fr auto auto;align-items:end;gap:6px;padding:6px;border-radius:22px}
+  body:not(.fresh) .bar,body:not(.fresh) .tools{display:contents}
+  body:not(.fresh) #pv{grid-column:1/-1}
+  body:not(.fresh) .att{grid-column:1;grid-row:2}
+  body:not(.fresh) textarea{grid-column:2;grid-row:2;align-self:center;font-size:16px;padding:6px 2px;min-height:24px}
+  body:not(.fresh) #mic{grid-column:3;grid-row:2}
+  body:not(.fresh) #send{grid-column:4;grid-row:2}
+  body:not(.fresh) #lang,body:not(.fresh) #mode{grid-row:3;display:none!important}
+  body:not(.fresh) #lang{grid-column:1/3;justify-self:start}
+  body:not(.fresh) #mode{grid-column:2/5;justify-self:end}
+  body:not(.fresh) .box:focus-within #lang,body:not(.fresh) .box:focus-within #mode{display:block!important}
+  body:not(.fresh) .att,body:not(.fresh) #mic,body:not(.fresh) #send{width:36px;height:36px;border-radius:50%}
+  body:not(.fresh) .note{display:none}
+  #stopv{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+body:not(.has-sr) #lang{display:none!important}
+textarea:focus-visible{outline:none}
+.box:focus-within{border-color:var(--acc)}
 </style>
 </head>
 <body class="fresh">
@@ -260,17 +291,26 @@ function tex(el){try{if(window.renderMathInElement)renderMathInElement(el,{delim
 
 /* ---------- chat rows ---------- */
 function down(){scroller.scrollTop=scroller.scrollHeight;}
+let anchor=null;
+function topOf(el){return el.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;}
+// give room below the question so it can sit at the top of the screen
+function anchorTo(row){anchor=row;chat.style.paddingBottom=scroller.clientHeight+"px";
+  requestAnimationFrame(()=>{scroller.scrollTo({top:Math.max(0,topOf(row)-10),behavior:"smooth"});});}
+// once the answer is done, keep only the space that is still needed
+function settle(){if(!anchor)return;const pad=parseFloat(chat.style.paddingBottom)||0;
+  const below=chat.scrollHeight-pad-(topOf(anchor)-topOf(chat));
+  chat.style.paddingBottom=Math.max(24,scroller.clientHeight-below-20)+"px";}
 function userRow(text,url){
   $("hello")?.remove();document.body.classList.remove("fresh");
   const r=document.createElement("div");r.className="row u";
   const m=document.createElement("div");m.className="msg";
   if(url){const im=document.createElement("img");im.src=url;im.alt="Question photo";m.appendChild(im);}
-  m.appendChild(document.createTextNode(text));r.appendChild(m);chat.appendChild(r);down();
+  m.appendChild(document.createTextNode(text));r.appendChild(m);chat.appendChild(r);anchorTo(r);
 }
 function botRow(){
   const r=document.createElement("div");r.className="row a";
   r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><i></i><i></i><i></i></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button></div>';
-  chat.appendChild(r);down();return r;
+  chat.appendChild(r);return r;
 }
 function err(t){const d=document.createElement("p");d.className="err";d.textContent=t;chat.appendChild(d);down();}
 function upd(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,180)+"px";send.disabled=busy||(!q.value.trim()&&!img);}
@@ -300,7 +340,7 @@ async function run(row){
   const out=row.querySelector(".msg"),srcs=row.querySelector(".srcs");
   const seen=new Set();let text="",stop="",broke=false,pend=false,lastTex=0;
   const paint=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;out.innerHTML=md(text);
-    const now=Date.now();if(now-lastTex>600){tex(out);lastTex=now;}down();},120);};
+    const now=Date.now();if(now-lastTex>600){tex(out);lastTex=now;}},120);};
   busy=true;upd();
   try{
     const msgs=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
@@ -323,7 +363,7 @@ async function run(row){
         else if(ev.t==="error"){if(!text){const e=new Error(ev.v==="overloaded_error"?"busy":"server");e.info=[ev.v,ev.m].filter(Boolean).join(" · ");throw e;}broke=true;}
       }}
     if(!text.trim())throw new Error("empty");
-    setTimeout(()=>{out.innerHTML=md(text);tex(out);down();},130);
+    setTimeout(()=>{out.innerHTML=md(text);tex(out);settle();},130);
     hist.push({role:"assistant",text});
     // answer got cut off: offer to continue
     if(broke||(stop&&stop!=="end_turn")||!stop){
@@ -399,7 +439,7 @@ function openChat(id){
     else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;}
     hist.push({role:m.role,text:m.text});
   }
-  closeDrawer();down();
+  closeDrawer();chat.style.paddingBottom="";anchor=null;down();
 }
 function listChats(){
   const box=$("dlist");box.textContent="";const list=allChats();
@@ -527,6 +567,7 @@ function startRec(){
 // stop listening after 4.5 seconds of silence, then send
 function hush(){clearTimeout(quiet);quiet=setTimeout(()=>{if(listening)stopRec();},4500);}
 if(!SR)$("chiptalk").hidden=true;
+if(SR)document.body.classList.add("has-sr");
 if(SR){$("mic").style.display="flex";$("lang").style.display="block";setLang();}
 $("mic").addEventListener("click",startRec);
 $("talk").addEventListener("click",startRec);
