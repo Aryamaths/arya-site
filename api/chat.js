@@ -146,7 +146,7 @@ export default async function handler(req) {
     payload.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
   }
 
-  const up = await fetch("https://api.anthropic.com/v1/messages", {
+  const ask = () => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
       "x-api-key": key,
@@ -155,10 +155,17 @@ export default async function handler(req) {
     },
     body: JSON.stringify(payload),
   });
+  let up = await ask();
+  // Claude busy or a passing hiccup: wait a moment and try once more
+  if (up.status === 529 || up.status >= 500) { await new Promise(r => setTimeout(r, 1500)); up = await ask(); }
   if (!up.ok || !up.body) {
     const detail = await up.text().catch(() => "");
     console.error("Anthropic error", up.status, detail);
-    return bad(up.status === 429 ? 429 : 502, up.status === 429 ? "rate_limited" : "upstream_error");
+    let type = "", message = "";
+    try { const j = JSON.parse(detail); type = j.error?.type || ""; message = (j.error?.message || "").slice(0, 200); } catch {}
+    return new Response(JSON.stringify({ error: up.status === 429 ? "rate_limited" : "upstream_error", status: up.status, type, message }), {
+      status: up.status === 429 ? 429 : 502, headers: { "content-type": "application/json" },
+    });
   }
 
   // Turn Anthropic's event stream into simple JSON lines for the page:
@@ -194,7 +201,7 @@ export default async function handler(req) {
             } else if (ev.type === "message_delta" && ev.delta?.stop_reason) {
               send({ t: "stop", v: ev.delta.stop_reason });
             } else if (ev.type === "error") {
-              send({ t: "error", v: ev.error?.type || "error" });
+              send({ t: "error", v: ev.error?.type || "error", m: (ev.error?.message || "").slice(0, 200) });
             }
           }
         }
