@@ -101,6 +101,9 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
 
 #mode{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
 #mode[data-m=hints]{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+#stopv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:8px;border:none;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;padding:12px 20px;min-height:48px;cursor:pointer;box-shadow:0 6px 20px #0004}
+#stopv[hidden]{display:none}
+#stopv svg{width:16px;height:16px}
 #drawer{position:fixed;inset:0;background:#0006;z-index:8;display:flex;justify-content:flex-end}
 #drawer[hidden]{display:none}
 .dpanel{background:var(--panel);width:min(360px,90vw);height:100%;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
@@ -161,6 +164,8 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
   </form>
   <p class="note">Arya can make mistakes. Check important answers with your teacher. · <a href="/privacy.html">Privacy</a></p>
 </div>
+
+<button type="button" id="stopv" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop speaking</button>
 
 <div id="drawer" hidden><div class="dpanel"><div class="dhead"><b>Your chats</b><button type="button" class="iconbtn" id="dclose">Close</button></div><div id="vbox" hidden><b style="font-size:15px">Arya's voice</b><select id="vsel" aria-label="Arya's voice"></select><button type="button" class="iconbtn" id="vtest">▶ Test voice</button></div><p class="dnote">Saved on this device only.</p><div id="dlist"></div></div></div>
 
@@ -385,6 +390,9 @@ function say(t){
   if(cur)parts.push(cur);
   setTimeout(()=>{for(const p of parts){const u=new SpeechSynthesisUtterance(p);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hindi?"hi-IN":"en-IN";u.rate=0.95;u.pitch=1;synth.speak(u);}},150);
 }
+$("stopv").addEventListener("click",()=>{hush2();$("stopv").hidden=true;});
+// show the Stop button only while Arya is speaking
+if(synth)setInterval(()=>{$("stopv").hidden=!(synth.speaking||synth.pending);},300);
 if(synth){document.body.classList.add("has-tts");$("spk").style.display="flex";synth.getVoices();
   if("onvoiceschanged" in synth)synth.onvoiceschanged=()=>synth.getVoices();}
 // iPhone and iPad only let a page speak after a tap has "woken up" the voice.
