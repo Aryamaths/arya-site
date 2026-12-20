@@ -74,6 +74,8 @@ main{flex:1;overflow-y:auto}
 .listen{display:none;margin-top:6px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .listen svg{width:15px;height:15px}
 .has-tts .listen{display:inline-flex}
+.pdfbtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
+.pdfbtn svg{width:15px;height:15px}
 .dots{display:inline-flex;gap:5px;padding:8px 0}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:b 1.2s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
@@ -218,7 +220,7 @@ function userRow(text,url){
 }
 function botRow(){
   const r=document.createElement("div");r.className="row a";
-  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><i></i><i></i><i></i></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button></div>';
+  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><i></i><i></i><i></i></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button></div>';
   chat.appendChild(r);down();return r;
 }
 function err(t){const d=document.createElement("p");d.className="err";d.textContent=t;chat.appendChild(d);down();}
@@ -403,6 +405,28 @@ document.addEventListener("click",wake,true);
 document.addEventListener("touchend",wake,true);
 document.addEventListener("keydown",wake,true);
 chat.addEventListener("click",e=>{const b=e.target.closest(".listen");if(b&&b.dataset.t)say(b.dataset.t);});
+// open the answer in a clean page and print it (Print → Save as PDF)
+chat.addEventListener("click",e=>{
+  const b=e.target.closest(".pdfbtn");if(!b)return;
+  const msg=b.closest(".body").querySelector(".msg");if(!msg)return;
+  const w=window.open("","_blank");if(!w){err("Please allow pop-ups to save as PDF.");return;}
+  const date=new Date().toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arya – ${date}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>body{font:15px/1.65 "Plus Jakarta Sans",system-ui,sans-serif;color:#1a1a1a;max-width:760px;margin:0 auto;padding:28px 24px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #d97706;padding-bottom:10px;margin-bottom:18px}
+header b{font-size:22px;color:#d97706}header span{color:#666;font-size:13px}
+h3{color:#d97706;font-size:17px;margin:18px 0 6px}p{margin:0 0 10px}ul,ol{padding-left:22px}li{margin:4px 0}
+.fx{background:#fff4e0;border-left:4px solid #d97706;border-radius:8px;padding:8px 12px;margin:10px 0;font-weight:600}
+hr{border:none;border-top:1px solid #ddd;margin:14px 0}code{background:#fff4e0;padding:1px 5px;border-radius:5px}
+footer{margin-top:28px;border-top:1px solid #ddd;padding-top:8px;color:#888;font-size:12px;text-align:center}
+@media print{body{padding:0}}</style></head><body>
+<header><b>Arya</b><span>${date}</span></header><main></main><footer>Made with Arya · AI tutor by Deepak Sir</footer></body></html>`);
+  w.document.close();
+  w.document.querySelector("main").innerHTML=msg.innerHTML;
+  setTimeout(()=>{try{w.focus();w.print();}catch(x){}},900);
+});
 $("spk").addEventListener("click",()=>{autoRead=!autoRead;$("spk").setAttribute("aria-pressed",autoRead);$("spkt").textContent=autoRead?"Voice on":"Voice off";$("wave").style.display=autoRead?"":"none";if(!autoRead)hush2();});
 
 /* ---------- speaking questions (free, built into Chrome and Safari) ---------- */
