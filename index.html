@@ -327,14 +327,36 @@ $("drawer").addEventListener("click",e=>{if(e.target.id==="drawer")closeDrawer()
 
 /* ---------- speaking answers aloud (free, built into the phone) ---------- */
 const synth=window.speechSynthesis;let autoRead=true;
-function plain(t){return t.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,"$1 by $2").replace(/\\(cdot|times)/g," times ").replace(/\\([a-zA-Z]+)/g," $1 ").replace(/[$\\{}]/g,"").replace(/\^/g," power ").replace(/_/g," ").replace(/\*\*(.+?)\*\*/g,"$1").replace(/`/g,"").replace(/^#{1,4}\s+/gm,"").replace(/^>\s?/gm,"").replace(/^[-*•]\s+/gm,"");}
-function pickVoice(hindi){const vs=synth.getVoices();return vs.find(v=>v.lang==="hi-IN"&&hindi)||vs.find(v=>v.lang==="en-IN")||vs.find(v=>/^hi/.test(v.lang))||vs.find(v=>/^en/.test(v.lang))||null;}
+function plain(t){return t
+  .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,"$1 by $2").replace(/\\sqrt\{([^{}]*)\}/g,"root $1")
+  .replace(/\\(cdot|times)/g," into ").replace(/\\(le|leq)\b/g," less than or equal to ").replace(/\\(ge|geq)\b/g," greater than or equal to ")
+  .replace(/\\neq?\b/g," not equal to ").replace(/\\pi\b/g," pi ").replace(/\\infty\b/g," infinity ")
+  .replace(/\\([a-zA-Z]+)/g," $1 ").replace(/[$\\{}]/g,"")
+  .replace(/\^\s*2\b/g," square ").replace(/\^\s*3\b/g," cube ").replace(/\^/g," to the power ")
+  .replace(/_/g," ").replace(/\*\*(.+?)\*\*/g,"$1").replace(/`/g,"")
+  .replace(/^#{1,4}\s+(.*)$/gm,"$1.").replace(/^>\s?/gm,"").replace(/^[-*•]\s+/gm,"").replace(/^\d+[.)]\s+/gm,"")
+  .replace(/\s*=\s*/g," equals ").replace(/\s*\+\s*/g," plus ").replace(/×/g," into ").replace(/÷/g," divided by ").replace(/[−–]/g," minus ")
+  .replace(/≤/g," less than or equal to ").replace(/≥/g," greater than or equal to ").replace(/≠/g," not equal to ")
+  .replace(/√/g," root ").replace(/π/g," pi ").replace(/[→⇒]/g,", so ").replace(/\|/g," ")
+  .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✓✅💡]/gu,"").replace(/[ \t]+/g," ");}
+// pick the best-sounding voice the device has (Enhanced / Premium voices sound much smoother)
+function pickVoice(hindi){
+  const vs=synth.getVoices();const good=v=>/enhanced|premium|neural|natural|google/i.test(v.name);
+  for(const l of (hindi?["hi-IN"]:["en-IN","hi-IN"])){
+    const c=vs.filter(v=>v.lang.replace("_","-")===l);
+    if(c.length)return c.find(good)||c.find(v=>!v.localService)||c[0];
+  }
+  return vs.find(v=>/^en/.test(v.lang)&&good(v))||vs.find(v=>/^en/.test(v.lang))||null;
+}
 function say(t){
   if(!synth||listening)return;synth.cancel();
   const s=plain(t),hindi=/[\u0900-\u097F]/.test(s),voice=pickVoice(hindi);
-  // speak in small pieces: long text gets cut off on some phones
-  const parts=s.match(/[^.!?।\n]+[.!?।]?/g)||[s];
-  for(const p of parts){const x=p.trim();if(!x)continue;const u=new SpeechSynthesisUtterance(x);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hindi?"hi-IN":"en-IN";u.rate=1;synth.speak(u);}
+  // join sentences into longer pieces so the voice flows without stopping after every line
+  const sent=s.replace(/\n+/g,". ").match(/[^.!?।]+[.!?।]*/g)||[s];
+  const parts=[];let cur="";
+  for(const x of sent){const y=x.trim();if(!y)continue;if((cur+" "+y).length>220&&cur){parts.push(cur);cur=y;}else cur=cur?cur+" "+y:y;}
+  if(cur)parts.push(cur);
+  for(const p of parts){const u=new SpeechSynthesisUtterance(p);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hindi?"hi-IN":"en-IN";u.rate=0.95;u.pitch=1;synth.speak(u);}
 }
 if(synth){document.body.classList.add("has-tts");$("spk").style.display="flex";synth.getVoices();
   if("onvoiceschanged" in synth)synth.onvoiceschanged=()=>synth.getVoices();}
