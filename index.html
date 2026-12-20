@@ -221,6 +221,8 @@ textarea:focus-visible{outline:none}
 #bsurf .bli{padding-left:22px;position:relative;margin:0 0 6px}
 #bsurf .bli::before{content:attr(data-n);position:absolute;left:0;color:#f6d365}
 #bsurf .bstep.now{text-shadow:0 0 10px #ffffff22}
+.bwait{color:#f6d365;text-align:center;margin-top:30%;font-size:20px}
+#bsurf .bstep{margin:0 0 10px}
 .bfoot{padding:6px 12px;color:#f4f1e899;font-family:"Hind",sans-serif;font-size:13px;text-align:center}
 @media (prefers-reduced-motion:no-preference){#bsurf .write{animation:chalk 1.1s ease-out both}}
 @keyframes chalk{from{clip-path:inset(0 100% 0 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
@@ -398,6 +400,7 @@ $("gf").addEventListener("submit",e=>{e.preventDefault();code=$("gcode").value.t
 /* ---------- talking to the server ---------- */
 async function run(row){
   const out=row.querySelector(".msg"),srcs=row.querySelector(".srcs");
+  row.dataset.q=(hist[hist.length-1]||{}).text||"";
   const seen=new Set();let text="",stop="",broke=false,pend=false,lastTex=0;
   const paint=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;out.innerHTML=md(text);
     const now=Date.now();if(now-lastTex>600){tex(out);lastTex=now;}},120);};
@@ -496,7 +499,7 @@ function openChat(id){
   chat.innerHTML="";chatId=c.id;hist=[];document.body.classList.remove("fresh");
   for(const m of c.msgs){
     if(m.role==="user"){userRow(m.text+(m.img?"  📷":""),null);}
-    else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;}
+    else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;r.dataset.q=(hist[hist.length-1]||{}).text||"";}
     hist.push({role:m.role,text:m.text});
   }
   closeDrawer();chat.style.paddingBottom="";anchor=null;down();
@@ -580,17 +583,39 @@ document.addEventListener("touchend",wake,true);
 document.addEventListener("keydown",wake,true);
 chat.addEventListener("click",e=>{const b=e.target.closest(".listen");if(b&&b.dataset.t)say(b.dataset.t);});
 
-/* ---------- "Board pe samjhao": the answer is written on a chalkboard step by step, and spoken ---------- */
+/* ---------- "Board pe samjhao": only the working is written on the board; the explanation is spoken ---------- */
 const B={steps:[],i:-1,playing:true,token:0};
-function boardSteps(msg){
+function parseBoard(t){
+  const steps=[];let cur=null;
+  for(const line of t.split("\n")){
+    const w=line.match(/^\s*\**WRITE\**\s*:\s*(.*)$/i),s=line.match(/^\s*\**SAY\**\s*:\s*(.*)$/i);
+    if(w){cur={w:w[1],s:"",inSay:false};steps.push(cur);}
+    else if(s&&cur){cur.s+=(cur.s?" ":"")+s[1];cur.inSay=true;}
+    else if(cur){if(cur.inSay)cur.s+=" "+line.trim();else cur.w+="\n"+line;}
+  }
+  return steps.filter(x=>x.w.trim());
+}
+function makeSteps(script){
+  return parseBoard(script).map(x=>{const el=document.createElement("div");el.className="bstep";el.innerHTML=md(x.w.trim());
+    if(el.querySelector(".fig")&&!el.textContent.replace(/✏️ Drawing diagram…/,"").trim().length)el.classList.add("fig");
+    return {el,say:x.s.trim()||(el.querySelector(".fig")?"Ye diagram dekho.":plain(el.textContent))};});
+}
+// fallback if the board script can't be made: use the answer's own blocks
+function fallbackSteps(msg){
   const out=[];
   for(const el of msg.children){
-    if(el.matches("ul,ol")){let n=0;
-      for(const li of el.children){const c=document.createElement("div");c.className="bstep bli";c.innerHTML=li.innerHTML;
-        c.dataset.n=el.tagName==="OL"?(++n)+".":"•";out.push(c);}
-    }else if(!el.matches("hr")){const c=el.cloneNode(true);c.classList.add("bstep");out.push(c);}
+    if(el.matches("ul,ol")){let n=0;for(const li of el.children){const c=document.createElement("div");c.className="bstep bli";c.innerHTML=li.innerHTML;c.dataset.n=el.tagName==="OL"?(++n)+".":"•";out.push({el:c,say:plain(c.textContent)});}}
+    else if(!el.matches("hr")){const c=el.cloneNode(true);c.classList.add("bstep");out.push({el:c,say:c.classList.contains("fig")?"Ye diagram dekho.":plain(c.textContent)});}
   }
   return out;
+}
+async function fetchText(messages,mode){
+  const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json","x-arya-code":code},body:JSON.stringify({messages,mode})});
+  if(!r.ok)throw new Error("server");
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",text="";
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);try{const ev=JSON.parse(line);if(ev.t==="text")text+=ev.v;}catch(x){}}}
+  return text;
 }
 function bstatus(){$("bplay").textContent=B.playing?"⏸":"▶";$("bplay").setAttribute("aria-label",B.playing?"Pause":"Play");
   $("bfoot").textContent=B.steps.length?("Step "+Math.max(1,B.i+1)+" of "+B.steps.length+(B.i>=B.steps.length-1?" · done":" · tap the board for the next step")):"";}
@@ -608,23 +633,34 @@ function speakThen(text,done){
   },150);
 }
 function bshow(i){
-  const el=B.steps[i];$("bsurf").querySelectorAll(".now").forEach(x=>x.classList.remove("now"));
-  el.classList.add("write","now");$("bsurf").appendChild(el);
-  el.scrollIntoView({behavior:"smooth",block:"end"});bstatus();
-  speakThen(el.classList.contains("fig")?"Ye diagram dekho.":plain(el.textContent),()=>{if(B.playing&&B.i===i)setTimeout(()=>{if(B.playing&&B.i===i)bnext();},500);});
+  const st=B.steps[i];$("bsurf").querySelectorAll(".now").forEach(x=>x.classList.remove("now"));
+  st.el.classList.add("write","now");$("bsurf").appendChild(st.el);tex(st.el);
+  st.el.scrollIntoView({behavior:"smooth",block:"end"});bstatus();
+  speakThen(plain(st.say),()=>{if(B.playing&&B.i===i)setTimeout(()=>{if(B.playing&&B.i===i)bnext();},500);});
 }
 function bnext(){if(B.i>=B.steps.length-1){B.playing=false;bstatus();return;}B.i++;bshow(B.i);}
 function bstop(){B.token++;hush2();}
-function openBoard(msg){
-  bstop();B.steps=boardSteps(msg);B.i=-1;B.playing=true;$("bsurf").textContent="";
-  $("board").hidden=false;bstatus();setTimeout(bnext,350);
+function startBoard(steps){B.steps=steps;B.i=-1;B.playing=true;$("bsurf").textContent="";bstatus();setTimeout(bnext,300);}
+async function openBoard(row){
+  bstop();B.steps=[];B.i=-1;$("board").hidden=false;
+  const msg=row.querySelector(".msg");
+  if(row._script){startBoard(makeSteps(row._script));return;}
+  $("bsurf").innerHTML='<p class="bwait">✏️ Arya board taiyar kar rahi hai…</p>';$("bfoot").textContent="";
+  const answer=row.querySelector(".listen").dataset.t||msg.textContent;
+  try{
+    const script=await fetchText([{role:"user",text:"Question: "+(row.dataset.q||"(see solution)")+"\n\nSolution to turn into a board script:\n"+answer}],"board");
+    if($("board").hidden)return;
+    const steps=makeSteps(script);
+    if(steps.length<2)throw new Error("short");
+    row._script=script;startBoard(steps);
+  }catch(x){if(!$("board").hidden)startBoard(fallbackSteps(msg));}
 }
-chat.addEventListener("click",e=>{const b=e.target.closest(".boardbtn");if(!b)return;const m=b.closest(".body").querySelector(".msg");if(m)openBoard(m);});
-$("bsurf").addEventListener("click",()=>{bstop();B.playing=true;bnext();});
-$("bnext").addEventListener("click",()=>{bstop();B.playing=true;bnext();});
+chat.addEventListener("click",e=>{const b=e.target.closest(".boardbtn");if(!b)return;openBoard(b.closest(".row"));});
+$("bsurf").addEventListener("click",()=>{if(!B.steps.length)return;bstop();B.playing=true;bnext();});
+$("bnext").addEventListener("click",()=>{if(!B.steps.length)return;bstop();B.playing=true;bnext();});
 $("bprev").addEventListener("click",()=>{bstop();B.playing=false;
-  if(B.i>0){B.steps[B.i].remove();B.i--;const cur=B.steps[B.i];cur.classList.add("now");cur.scrollIntoView({block:"end"});}bstatus();});
-$("bplay").addEventListener("click",()=>{if(B.playing){B.playing=false;bstop();bstatus();}else{B.playing=true;bstatus();bnext();}});
+  if(B.i>0){B.steps[B.i].el.remove();B.i--;const cur=B.steps[B.i].el;cur.classList.add("now");cur.scrollIntoView({block:"end"});}bstatus();});
+$("bplay").addEventListener("click",()=>{if(!B.steps.length)return;if(B.playing){B.playing=false;bstop();bstatus();}else{B.playing=true;bstatus();bnext();}});
 $("bclose").addEventListener("click",()=>{B.playing=false;bstop();$("board").hidden=true;});
 document.addEventListener("keydown",e=>{if($("board").hidden)return;if(e.key==="Escape")$("bclose").click();else if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();$("bnext").click();}else if(e.key==="ArrowLeft")$("bprev").click();});
 // open the answer in a clean page and print it (Print → Save as PDF)

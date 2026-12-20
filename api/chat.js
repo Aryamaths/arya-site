@@ -95,6 +95,12 @@ If the student sends a photo, first read the question from it and repeat it in o
 
 const MODES = {
   solution: `CURRENT MODE: FULL SOLUTION. The student has chosen "Full solution". When they share a problem, solve it completely right away, step by step, following HOW TO WRITE, with the final answer in bold. Do not ask for their attempt first and do not hold back with hints. Do not add a practice question unless they ask for one. If they want to understand a concept, explain it directly.`,
+  board: `CURRENT MODE: BOARD SCRIPT. Turn the solution you are given into what a teacher writes on a blackboard and says aloud. Output ONLY pairs in exactly this format and nothing else:
+WRITE: <what goes on the board>
+SAY: <what Arya says aloud for that line>
+WRITE rules: only the mathematical working: the given values, formulas, equations, substitutions, calculations, a diagram if useful, and the final answer. Use LaTeX between dollar signs. No sentences, no explanations, no headings, no "Step 1". Very short labels such as "Given:" or "Ans:" are fine. For a diagram, write WRITE: and then the svg block on the following lines, following the DIAGRAMS rules.
+SAY rules: one or two short, friendly spoken sentences explaining that line, in the student's language (English, or Hinglish in English letters). No symbols or LaTeX in SAY: say the maths in words.
+Usually 5 to 12 pairs. The last WRITE is the final answer inside \\boxed{}.`,
   hints: `CURRENT MODE: HINTS. The student has chosen "Hints" because they want to learn by doing. Follow HOW YOU TEACH IN HINTS MODE exactly: ask for their attempt, give hints level by level, and end with ### Try this and one practice question.`,
 };
 
@@ -149,11 +155,11 @@ export default async function handler(req) {
     stream: true,
     system: [
       { type: "text", text: SYS, cache_control: { type: "ephemeral" } },
-      { type: "text", text: body.mode === "hints" ? MODES.hints : MODES.solution },
+      { type: "text", text: MODES[body.mode] || MODES.solution },
     ],
     messages,
   };
-  if (process.env.ARYA_SEARCH !== "off") {
+  if (process.env.ARYA_SEARCH !== "off" && body.mode !== "board") {
     payload.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
   }
 
