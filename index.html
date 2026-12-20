@@ -70,6 +70,7 @@ main{flex:1;overflow-y:auto}
 .srcs{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
 .srcs a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .srcs a:hover{border-color:var(--acc)}
+.more{margin-top:10px;color:var(--acc);border-color:var(--acc)}
 .listen{display:none;margin-top:6px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .listen svg{width:15px;height:15px}
 .has-tts .listen{display:inline-flex}
@@ -241,7 +242,7 @@ $("gf").addEventListener("submit",e=>{e.preventDefault();code=$("gcode").value.t
 /* ---------- talking to the server ---------- */
 async function run(row){
   const out=row.querySelector(".msg"),srcs=row.querySelector(".srcs");
-  const seen=new Set();let text="";
+  const seen=new Set();let text="",stop="",broke=false;
   busy=true;upd();
   try{
     const msgs=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
@@ -258,10 +259,18 @@ async function run(row){
           const a=document.createElement("a");a.href=ev.url;a.target="_blank";a.rel="noopener noreferrer";
           let host="";try{host=new URL(ev.url).hostname.replace(/^www\./,"")}catch(x){}
           a.textContent=(ev.title||host).slice(0,60)+(host?" · "+host:"");srcs.appendChild(a);}
-        else if(ev.t==="error"&&!text)throw new Error("server");
+        else if(ev.t==="stop")stop=ev.v;
+        else if(ev.t==="error"){if(!text)throw new Error("server");broke=true;}
       }}
     if(!text.trim())throw new Error("empty");
     hist.push({role:"assistant",text});
+    // answer got cut off: offer to continue
+    if(broke||(stop&&stop!=="end_turn")||!stop){
+      const b=document.createElement("button");b.type="button";b.className="iconbtn more";
+      b.textContent=stop==="max_tokens"?"Answer was long — tap to continue":"Answer got cut off — tap to continue";
+      b.addEventListener("click",()=>{b.remove();if(busy)return;const m="Please continue exactly from where you stopped.";userRow(m,null);hist.push({role:"user",text:m});run(botRow());});
+      row.querySelector(".body").appendChild(b);
+    }
     saveChat();
     row.querySelector(".listen").dataset.t=text;
     if(autoRead)say(text);

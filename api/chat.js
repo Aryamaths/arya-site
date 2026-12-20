@@ -134,7 +134,7 @@ export default async function handler(req) {
 
   const payload = {
     model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
-    max_tokens: 3000,
+    max_tokens: 4096,
     stream: true,
     system: [
       { type: "text", text: SYS, cache_control: { type: "ephemeral" } },
@@ -191,6 +191,8 @@ export default async function handler(req) {
               else if (d.type === "citations_delta" && d.citation?.url) {
                 send({ t: "src", url: d.citation.url, title: d.citation.title || d.citation.url });
               }
+            } else if (ev.type === "message_delta" && ev.delta?.stop_reason) {
+              send({ t: "stop", v: ev.delta.stop_reason });
             } else if (ev.type === "error") {
               send({ t: "error", v: ev.error?.type || "error" });
             }
