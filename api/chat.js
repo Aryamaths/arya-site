@@ -183,30 +183,35 @@ export default async function handler(req) {
     },
     body: JSON.stringify(payload),
   });
-  let up = await ask();
-  // Claude busy or a passing hiccup: wait a moment and try once more
-  if (up.status === 529 || up.status >= 500) { await new Promise(r => setTimeout(r, 1500)); up = await ask(); }
-  if (!up.ok || !up.body) {
-    const detail = await up.text().catch(() => "");
-    console.error("Anthropic error", up.status, detail);
-    let type = "", message = "";
-    try { const j = JSON.parse(detail); type = j.error?.type || ""; message = (j.error?.message || "").slice(0, 200); } catch {}
-    return new Response(JSON.stringify({ error: up.status === 429 ? "rate_limited" : "upstream_error", status: up.status, type, message }), {
-      status: up.status === 429 ? 429 : 502, headers: { "content-type": "application/json" },
-    });
-  }
-
-  // Turn Anthropic's event stream into simple JSON lines for the page:
-  // {t:"text",v} pieces of the answer, {t:"search"} while searching,
-  // {t:"src",url,title} a cited source, {t:"end"} when done.
+  // Answer the browser straight away and keep the line alive with small "ping"
+  // lines, so a slow start from Claude (web search, busy) can never make the
+  // connection fail before anything arrives. Errors are sent inside the stream.
   const enc = new TextEncoder();
   const dec = new TextDecoder();
-  const reader = up.body.getReader();
   const stream = new ReadableStream({
     async start(ctl) {
-      const send = (o) => ctl.enqueue(enc.encode(JSON.stringify(o) + "\n"));
-      let buf = "";
+      const send = (o) => { try { ctl.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch {} };
+      send({ t: "ping" });
+      const beat = setInterval(() => send({ t: "ping" }), 8000);
       try {
+        let up = await ask();
+        // Claude busy or a passing hiccup: wait a moment and try once more
+        if (up.status === 529 || up.status >= 500) { await new Promise(r => setTimeout(r, 1500)); up = await ask(); }
+        if (!up.ok || !up.body) {
+          const detail = await up.text().catch(() => "");
+          console.error("Anthropic error", up.status, detail);
+          let type = "", message = "";
+          try { const j = JSON.parse(detail); type = j.error?.type || ""; message = (j.error?.message || "").slice(0, 200); } catch {}
+          if (up.status === 429 && !type) type = "rate_limit_error";
+          send({ t: "error", v: type || "upstream_" + up.status, m: message });
+          return;
+        }
+        clearInterval(beat);
+        // Turn Anthropic's event stream into simple JSON lines for the page:
+        // {t:"text",v} pieces of the answer, {t:"search"} while searching,
+        // {t:"src",url,title} a cited source, {t:"end"} when done.
+        const reader = up.body.getReader();
+        let buf = "";
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
@@ -234,10 +239,12 @@ export default async function handler(req) {
           }
         }
       } catch (e) {
-        send({ t: "error", v: "stream_broken" });
+        send({ t: "error", v: "stream_broken", m: String(e?.message || "").slice(0, 200) });
+      } finally {
+        clearInterval(beat);
+        send({ t: "end" });
+        try { ctl.close(); } catch {}
       }
-      send({ t: "end" });
-      ctl.close();
     },
   });
 

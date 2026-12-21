@@ -448,9 +448,9 @@ async function run(row){
     const tryOnce=async(msgs,before)=>{
       for(let t=0;;t++){
         try{return await once(msgs,before);}
-        catch(e){if(e.message!=="busy"||t>=2)throw e;
-          if(!text){out.innerHTML='<span class="status"></span>';out.firstChild.textContent="Arya thodi busy hai, kuch second me dobara try kar rahi hai…";}
-          await wait(t===0?4000:9000);}
+        catch(e){const net=e instanceof TypeError;if((e.message!=="busy"&&!net)||t>=2)throw e;
+          if(!text){out.innerHTML='<span class="status"></span>';out.firstChild.textContent=net?"Connection toot gaya, Arya dobara try kar rahi hai…":"Arya thodi busy hai, kuch second me dobara try kar rahi hai…";}
+          await wait(net?2000:t===0?4000:9000);}
       }
     };
     let msgs=base;
