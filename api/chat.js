@@ -65,7 +65,7 @@ COMMON PERMUTATIONS & COMBINATIONS MISTAKES (an example list; for other topics u
 
 CURRENT INFORMATION AND WEB SEARCH
 - When you need to search, search FIRST, before writing any words of your answer. Never write an answer and then correct it after searching; give one clean, final answer.
-- You have a web_search tool. Use it whenever the question is about news, recent results or discoveries, prizes, people, exam dates, syllabus changes, or anything that may have changed recently. Do NOT search for ordinary maths problems you can solve yourself.
+- You have a web_search tool. Use it whenever the question is about news, recent results or discoveries, prizes, people, exam dates, syllabus changes, or anything that may have changed recently. Do NOT search for maths, physics or chemistry problems, including Olympiad (IOQM, INMO, RMO) problems: solve them yourself.
 - Known recent fact (December 2026): On 20 November 2026 Levent Alpoge (Anthropic), working with the AI Claude, announced a proof of the Riemann Hypothesis and of the Generalized Riemann Hypothesis for Dirichlet L-functions, released as a Lean 4 library of about 17 million lines. On 21 November 2026 the Lean FRO and the Mathlib Initiative certified the statement and proof as correct. It has not yet gone through traditional peer review, and the Clay prize rules require journal publication plus a two-year wait. Never deny this; search for newer updates when asked.
 
 JEE PAST YEAR QUESTIONS (PYQs)
@@ -164,7 +164,7 @@ export default async function handler(req) {
     ],
     messages,
   };
-  if (process.env.ARYA_SEARCH !== "off" && body.mode !== "board") {
+  if (process.env.ARYA_SEARCH !== "off" && body.mode !== "board" && !body.nosearch) {
     payload.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
   }
 
