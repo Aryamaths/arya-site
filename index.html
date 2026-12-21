@@ -351,6 +351,12 @@ function mdText(src){
   }
   close();return h;
 }
+function hideOpenMath(t){
+  if(((t.match(/\$\$/g)||[]).length)%2)return t.slice(0,t.lastIndexOf("$$"));
+  if(((t.replace(/\$\$/g,"").match(/\$/g)||[]).length)%2)return t.slice(0,t.lastIndexOf("$"));
+  if(/\\[a-zA-Z]*$/.test(t))return t.replace(/\\[a-zA-Z]*$/,"");
+  return t;
+}
 function tex(el){try{if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"$",right:"$",display:false},{left:"\\(",right:"\\)",display:false}],throwOnError:false});}catch(x){}}
 
 /* ---------- chat rows ---------- */
@@ -403,9 +409,15 @@ $("gf").addEventListener("submit",e=>{e.preventDefault();code=$("gcode").value.t
 async function run(row){
   const out=row.querySelector(".msg"),srcs=row.querySelector(".srcs");
   row.dataset.q=(hist[hist.length-1]||{}).text||"";
-  const seen=new Set();let text="",stop="",broke=false,pend=false,lastTex=0;
-  const paint=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;out.innerHTML=md(text);
-    const now=Date.now();if(now-lastTex>600){tex(out);lastTex=now;}},120);};
+  const seen=new Set();let text="",stop="",broke=false,pend=false,lastStable="",doneEl=null,liveEl=null;
+  // finished lines are drawn once (with their formulas); only the line being written is redrawn,
+  // and a formula that is still half-written is kept hidden until it is complete
+  const paint=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;
+    if(!doneEl||!out.contains(doneEl)){out.textContent="";doneEl=document.createElement("div");liveEl=document.createElement("div");out.append(doneEl,liveEl);lastStable="";}
+    const cut=text.lastIndexOf("\n")+1,stable=text.slice(0,cut);
+    if(stable!==lastStable){doneEl.innerHTML=md(stable);tex(doneEl);lastStable=stable;}
+    liveEl.innerHTML=md(hideOpenMath(text.slice(cut)));tex(liveEl);
+  },80);};
   busy=true;upd();
   try{
     const base=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
