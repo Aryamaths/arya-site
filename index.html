@@ -203,7 +203,8 @@ textarea:focus-visible{outline:none}
 .fig svg{display:block;width:100%;height:auto;overflow:visible}
 .fig.drawing{color:var(--mut);font-size:14px;padding:16px;text-align:center}
 #bsurf .fig{background:transparent;border:1px dashed #f4f1e855;color:#f4f1e8;max-width:520px}
-.boardbtn{display:inline-flex;margin:6px 0 0 14px;border:1px solid var(--acc);background:var(--acc2);color:var(--acct);border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:5px 12px;min-height:32px;align-items:center;gap:6px}
+.boardbtn{display:none;margin:6px 0 0 14px;border:1px solid var(--acc);background:var(--acc2);color:var(--acct);border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:5px 12px;min-height:32px;align-items:center;gap:6px}
+.row.can-board .boardbtn{display:inline-flex}
 #board{position:fixed;inset:0;z-index:9;background:#0b120f;display:flex;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
 #board[hidden]{display:none}
 .bframe{flex:1;display:flex;flex-direction:column;border:10px solid #6b4a2b;border-radius:14px;box-shadow:inset 0 0 60px #0008,0 10px 40px #000a;
@@ -329,6 +330,7 @@ function cleanSvg(txt){
   }catch(e){return "";}
 }
 function md(src){
+  src=src.replace(/\[\[BOARD\]\]/g,"").replace(/\[\[[A-Z]*\]?$/,"");
   let out="",i=0,m;const re=/```svg\s*([\s\S]*?)```/g;
   while((m=re.exec(src))){out+=mdText(src.slice(i,m.index));const s=cleanSvg(m[1]);if(s)out+='<div class="fig">'+s+'</div>';i=re.lastIndex;}
   const rest=src.slice(i),open=rest.indexOf("```svg");
@@ -446,9 +448,12 @@ async function run(row){
       msgs=[...base,{role:"assistant",text:sofar},{role:"user",text:"Continue exactly from where you stopped. Do not repeat anything already written and do not add any introduction."}];
       await tryOnce(msgs,sofar+(sofar.endsWith("\n")?"":"\n"));
     }
-    if(!text.trim())throw new Error("empty");
+    const canBoard=/\[\[BOARD\]\]/.test(text);
+    text=text.replace(/\s*\[\[BOARD\]\]\s*/g,"\n").trim();
+    if(!text)throw new Error("empty");
+    if(canBoard)row.classList.add("can-board");
     setTimeout(()=>{out.innerHTML=md(text);tex(out);settle();},130);
-    hist.push({role:"assistant",text});
+    hist.push({role:"assistant",text,board:canBoard});
     // answer got cut off: offer to continue
     if(broke||(stop&&stop!=="end_turn")||!stop){
       const b=document.createElement("button");b.type="button";b.className="iconbtn more";
@@ -513,7 +518,7 @@ function saveChat(){
   if(!chatId)chatId=Date.now().toString(36);
   const first=hist.find(m=>m.role==="user");
   const rest=allChats().filter(c=>c.id!==chatId);
-  rest.unshift({id:chatId,title:(first?first.text:"Chat").slice(0,70),t:Date.now(),msgs:hist.map(m=>({role:m.role,text:m.text,img:!!m.image}))});
+  rest.unshift({id:chatId,title:(first?first.text:"Chat").slice(0,70),t:Date.now(),msgs:hist.map(m=>({role:m.role,text:m.text,img:!!m.image,board:!!m.board}))});
   store.set(CH,JSON.stringify(rest.slice(0,30)));
 }
 function openChat(id){
@@ -521,8 +526,8 @@ function openChat(id){
   chat.innerHTML="";chatId=c.id;hist=[];document.body.classList.remove("fresh");
   for(const m of c.msgs){
     if(m.role==="user"){userRow(m.text+(m.img?"  📷":""),null);}
-    else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;r.dataset.q=(hist[hist.length-1]||{}).text||"";}
-    hist.push({role:m.role,text:m.text});
+    else{const r=botRow();const out=r.querySelector(".msg");out.innerHTML=md(m.text);tex(out);r.querySelector(".listen").dataset.t=m.text;r.dataset.q=(hist[hist.length-1]||{}).text||"";if(m.board)r.classList.add("can-board");}
+    hist.push({role:m.role,text:m.text,board:!!m.board});
   }
   closeDrawer();chat.style.paddingBottom="";anchor=null;down();
 }
@@ -556,7 +561,7 @@ $("drawer").addEventListener("click",e=>{if(e.target.id==="drawer")closeDrawer()
 
 /* ---------- speaking answers aloud (free, built into the phone) ---------- */
 const synth=window.speechSynthesis;let autoRead=true;
-function plain(t){return t.replace(/```svg[\s\S]*?(```|$)/g," ")
+function plain(t){return t.replace(/\[\[BOARD\]\]/g,"").replace(/```svg[\s\S]*?(```|$)/g," ")
   .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,"$1 by $2").replace(/\\sqrt\{([^{}]*)\}/g,"root $1")
   .replace(/\\(cdot|times)/g," into ").replace(/\\(le|leq)\b/g," less than or equal to ").replace(/\\(ge|geq)\b/g," greater than or equal to ")
   .replace(/\\neq?\b/g," not equal to ").replace(/\\pi\b/g," pi ").replace(/\\infty\b/g," infinity ")
