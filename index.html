@@ -406,25 +406,46 @@ async function run(row){
     const now=Date.now();if(now-lastTex>600){tex(out);lastTex=now;}},120);};
   busy=true;upd();
   try{
-    const msgs=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
-    const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json","x-arya-code":code},body:JSON.stringify({messages:msgs,mode})});
-    if(r.status===401){pending=row;askCode();return;}
-    if(!r.ok){let d={};try{d=await r.json()}catch(x){}
-      const e=new Error(r.status===429?"busy":"server");e.info=[r.status,d.type,d.message].filter(Boolean).join(" · ");
-      if(d.type==="overloaded_error")e.message="busy";throw e;}
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
-    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-      while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;
-        let ev;try{ev=JSON.parse(line)}catch(x){continue}
-        if(ev.t==="text"){text+=ev.v;paint();}
-        else if(ev.t==="search"&&!text){out.innerHTML='<span class="status"></span>';out.firstChild.textContent="Searching the web"+(ev.q?": "+ev.q:"")+" …";}
-        else if(ev.t==="src"&&/^https:\/\//.test(ev.url)&&!seen.has(ev.url)&&seen.size<6){seen.add(ev.url);
-          const a=document.createElement("a");a.href=ev.url;a.target="_blank";a.rel="noopener noreferrer";
-          let host="";try{host=new URL(ev.url).hostname.replace(/^www\./,"")}catch(x){}
-          a.textContent=(ev.title||host).slice(0,60)+(host?" · "+host:"");srcs.appendChild(a);}
-        else if(ev.t==="stop")stop=ev.v;
-        else if(ev.t==="error"){if(!text){const e=new Error(ev.v==="overloaded_error"?"busy":"server");e.info=[ev.v,ev.m].filter(Boolean).join(" · ");throw e;}broke=true;}
-      }}
+    const base=hist.map((m,i)=>({role:m.role,text:m.text,image:i===hist.length-1?m.image:undefined}));
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    // one request; text arrives piece by piece and is added after "before"
+    const once=async(msgs,before)=>{
+      const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json","x-arya-code":code},body:JSON.stringify({messages:msgs,mode})});
+      if(r.status===401){const e=new Error("code");throw e;}
+      if(!r.ok){let d={};try{d=await r.json()}catch(x){}
+        const e=new Error(r.status===429||d.type==="overloaded_error"?"busy":"server");e.info=[r.status,d.type,d.message].filter(Boolean).join(" · ");throw e;}
+      const rd=r.body.getReader(),dec=new TextDecoder();let buf="",got="";stop="";
+      for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+        while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;
+          let ev;try{ev=JSON.parse(line)}catch(x){continue}
+          if(ev.t==="text"){got+=ev.v;text=before+got;paint();}
+          else if(ev.t==="search"&&!text){out.innerHTML='<span class="status"></span>';out.firstChild.textContent="Searching the web"+(ev.q?": "+ev.q:"")+" …";}
+          else if(ev.t==="src"&&/^https:\/\//.test(ev.url)&&!seen.has(ev.url)&&seen.size<6){seen.add(ev.url);
+            const a=document.createElement("a");a.href=ev.url;a.target="_blank";a.rel="noopener noreferrer";
+            let host="";try{host=new URL(ev.url).hostname.replace(/^www\./,"")}catch(x){}
+            a.textContent=(ev.title||host).slice(0,60)+(host?" · "+host:"");srcs.appendChild(a);}
+          else if(ev.t==="stop")stop=ev.v;
+          else if(ev.t==="error"){if(!got){const e=new Error(ev.v==="overloaded_error"||ev.v==="rate_limit_error"?"busy":"server");e.info=[ev.v,ev.m].filter(Boolean).join(" · ");throw e;}broke=true;}
+        }}
+      return got;
+    };
+    // if Claude is busy, wait and try again (up to 3 tries)
+    const tryOnce=async(msgs,before)=>{
+      for(let t=0;;t++){
+        try{return await once(msgs,before);}
+        catch(e){if(e.message!=="busy"||t>=2)throw e;
+          if(!text){out.innerHTML='<span class="status"></span>';out.firstChild.textContent="Arya thodi busy hai, kuch second me dobara try kar rahi hai…";}
+          await wait(t===0?4000:9000);}
+      }
+    };
+    let msgs=base;
+    await tryOnce(msgs,"");
+    // long answer hit the length limit: keep writing automatically (up to 2 more parts)
+    for(let part=0;part<2&&stop==="max_tokens"&&!broke;part++){
+      const sofar=text;
+      msgs=[...base,{role:"assistant",text:sofar},{role:"user",text:"Continue exactly from where you stopped. Do not repeat anything already written and do not add any introduction."}];
+      await tryOnce(msgs,sofar+(sofar.endsWith("\n")?"":"\n"));
+    }
     if(!text.trim())throw new Error("empty");
     setTimeout(()=>{out.innerHTML=md(text);tex(out);settle();},130);
     hist.push({role:"assistant",text});
@@ -449,6 +470,7 @@ async function run(row){
     }
     if(autoRead)say(text);
   }catch(x){
+    if(x.message==="code"){pending=row;out.innerHTML="";askCode();return;}
     row.remove();hist.pop();
     err((x.message==="busy"?"Arya is busy right now. Wait a minute and try again.":navigator.onLine===false?"You are offline. Check your internet and send again.":"Something went wrong. Please send again.")+(x.info?"  ("+x.info+")":""));
   }finally{busy=false;upd();}

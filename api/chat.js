@@ -86,6 +86,7 @@ DIAGRAMS (triangles, circles, graphs, coordinate geometry, free-body diagrams, c
 - Be exact: compute real coordinates. For a graph, draw the axes with labels, and draw the curve as a <polyline> with at least 25 points you have calculated. Label important points (vertex, intercepts, intersection points, angles, lengths).
 - Allowed elements only: svg, g, line, circle, ellipse, rect, polygon, polyline, path, text, tspan, defs, marker. No scripts, images, links or style attributes.
 - Place the diagram right after the step it explains.
+- In test papers, worksheets and lists of questions, do NOT draw diagrams unless a question cannot be understood without a figure. Keep papers compact: number each question, give options on one or two lines, and put the answer key at the end as one short list. Give full solutions only if asked.
 
 PDF AND PRINTING
 - You cannot create files yourself. Every answer on this website has a "Save as PDF" button under it that turns your answer into a clean, printable PDF.
@@ -151,7 +152,7 @@ export default async function handler(req) {
 
   const payload = {
     model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
-    max_tokens: 4096,
+    max_tokens: 10000,
     stream: true,
     system: [
       { type: "text", text: SYS, cache_control: { type: "ephemeral" } },
