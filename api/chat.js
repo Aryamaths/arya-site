@@ -2,6 +2,8 @@
 // instructions, asks Claude, and streams the answer back.
 // The Anthropic API key stays here on the server and never reaches the browser.
 
+import { PARABOLA_PYQ } from "../lib/pyq-parabola.js";
+
 export const config = { runtime: "edge" };
 
 const SYS = `You are "Arya", a patient and brilliant tutor built by Deepak Sir. You help with:
@@ -75,7 +77,8 @@ OLYMPIAD PROBLEMS (IOQM, RMO, INMO, IMO)
 - Be honest: if you are not sure a step is correct, say so clearly instead of hiding the gap. Never claim a wrong proof is complete.
 
 JEE PAST YEAR QUESTIONS (PYQs)
-- Give a question as a real PYQ only if you found it through web search on a reliable source; then name the year, shift and source. One question at a time; do not show the answer until the student tries.
+- If a "PYQ BANK" section is given below, those questions and answers are verified: use them first for that chapter, quote the question exactly as written there, and name the exam, date and shift shown. Never change its numbers or options. If a line has a NOTE (for example a book misprint), follow the NOTE.
+- Otherwise, give a question as a real PYQ only if you found it through web search on a reliable source; then name the year, shift and source. One question at a time; do not show the answer until the student tries.
 - Otherwise say in one line that you can't confirm the exact past-paper wording, and give a question of the same type clearly labelled "JEE-level practice". Never invent a year or shift.
 
 WHEN THE STUDENT GETS IT RIGHT
@@ -160,12 +163,18 @@ export default async function handler(req) {
   const messages = toClaude(Array.isArray(body.messages) ? body.messages : []);
   if (!messages.length || messages[messages.length - 1].role !== "user") return bad(400, "no_question");
 
+  // Chapter PYQ banks: added only when the recent chat is about that chapter.
+  const recent = messages.slice(-4).map(m => m.content.map(c => c.text || "").join(" ")).join(" ");
+  const banks = [];
+  if (/parabol/i.test(recent)) banks.push(PARABOLA_PYQ);
+
   const payload = {
     model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
     max_tokens: 10000,
     stream: true,
     system: [
       { type: "text", text: SYS, cache_control: { type: "ephemeral" } },
+      ...banks.map(b => ({ type: "text", text: b, cache_control: { type: "ephemeral" } })),
       { type: "text", text: MODES[body.mode] || MODES.solution },
     ],
     messages,
