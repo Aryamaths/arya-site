@@ -231,8 +231,8 @@ textarea:focus-visible{outline:none}
 .bwait{color:#f6d365;text-align:center;margin-top:30%;font-size:20px}
 #bsurf .bstep{margin:0 0 10px}
 .bfoot{padding:6px 12px;color:#f4f1e899;font-family:"Hind",sans-serif;font-size:13px;text-align:center}
-@media (prefers-reduced-motion:no-preference){#bsurf .write{animation:chalk 1.1s ease-out both}}
-@keyframes chalk{from{clip-path:inset(0 100% 0 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
+#chalkstick{position:fixed;z-index:10;width:26px;height:9px;border-radius:3px;background:linear-gradient(#fffdf5,#e4dfcf);box-shadow:0 2px 4px #0007;transform-origin:2px 50%;transform:rotate(-35deg);pointer-events:none;display:none}
+#chalkstick.on{display:block}
 @media (max-width:520px){#bsurf{font-size:18px;padding:12px 14px 40px}#bsurf h3{font-size:21px}.bframe{border-width:7px}.boardbtn{margin-left:14px}}
 .box:focus-within{border-color:var(--acc)}
 </style>
@@ -284,6 +284,7 @@ textarea:focus-visible{outline:none}
 
 <button type="button" id="stopv" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop speaking</button>
 
+<div id="chalkstick" aria-hidden="true"></div>
 <div id="board" hidden role="dialog" aria-label="Arya's board">
   <div class="bframe">
     <div class="btop"><b>Arya's board</b>
@@ -690,14 +691,57 @@ function speakThen(text,done){
     setTimeout(finish,words*700+5000); // safety net if the phone never says "finished"
   },150);
 }
+// write a step on the board line by line, left to right, with a chalk following the writing
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function writeEl(el,done){
+  const stick=$("chalkstick");let raf=0,over=false;
+  const finish=()=>{if(over)return;over=true;cancelAnimationFrame(raf);el.style.clipPath="";stick.classList.remove("on");done&&done();};
+  B.cancelWrite=finish;
+  if(calm){finish();return;}
+  const box=el.getBoundingClientRect();if(!box.width||!box.height){finish();return;}
+  // find the visual lines of writing inside the step
+  let rows=[];
+  if(el.querySelector("svg")&&!el.textContent.trim().replace(/✏️ Drawing diagram…/,"").length){rows=[{t:0,b:box.height,l:0,r:box.width}];}
+  else{
+    const rg=document.createRange(),tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),rects=[];
+    for(let n;(n=tw.nextNode());){if(!n.nodeValue.trim())continue;rg.selectNodeContents(n);rects.push(...rg.getClientRects());}
+    el.querySelectorAll("svg").forEach(g=>rects.push(g.getBoundingClientRect()));
+    for(const r of rects){if(r.width<2||r.height<2)continue;
+      const t=r.top-box.top,b=r.bottom-box.top,l=r.left-box.left,rr=r.right-box.left;
+      const row=rows.find(x=>Math.abs(x.t-t)<8||(t<x.b-4&&b>x.t+4));
+      if(row){row.t=Math.min(row.t,t);row.b=Math.max(row.b,b);row.l=Math.min(row.l,l);row.r=Math.max(row.r,rr);}else rows.push({t,b,l,r:rr});}
+    rows.sort((a,b)=>a.t-b.t);
+    if(!rows.length)rows=[{t:0,b:box.height,l:0,r:box.width}];
+  }
+  for(let j=0;j<rows.length-1;j++)rows[j].b=Math.max(rows[j].b+3,rows[j+1].t);
+  rows[rows.length-1].b=box.height+4;
+  const W=box.width+4,times=rows.map(r=>Math.min(2200,Math.max(260,(r.r-r.l)*3.4)));
+  let k=0,start=performance.now();stick.classList.add("on");
+  const clip=(top,x,bot)=>`polygon(-4px -4px,${W}px -4px,${W}px ${top}px,${x}px ${top}px,${x}px ${bot}px,-4px ${bot}px)`;
+  el.style.clipPath=clip(rows[0].t,0,rows[0].t);
+  const frame=now=>{
+    if(over)return;
+    let p=(now-start)/times[k];
+    if(p>=1){k++;start=now;if(k>=rows.length){finish();return;}p=0;}
+    const r=rows[k],top=k?rows[k-1].b:-4,x=r.l+(r.r-r.l)*p;
+    el.style.clipPath=clip(top,x,r.b);
+    const b=el.getBoundingClientRect(),wob=Math.sin(now/45)*1.5;
+    stick.style.left=(b.left+x)+"px";stick.style.top=(b.top+r.b-6+wob)+"px";
+    raf=requestAnimationFrame(frame);
+  };
+  raf=requestAnimationFrame(frame);
+}
 function bshow(i){
   const st=B.steps[i];$("bsurf").querySelectorAll(".now").forEach(x=>x.classList.remove("now"));
-  st.el.classList.add("write","now");$("bsurf").appendChild(st.el);tex(st.el);
-  st.el.scrollIntoView({behavior:"smooth",block:"end"});bstatus();
-  speakThen(plain(st.say),()=>{if(B.playing&&B.i===i)setTimeout(()=>{if(B.playing&&B.i===i)bnext();},500);});
+  st.el.classList.add("now");st.el.style.clipPath="inset(0 100% 100% 0)";$("bsurf").appendChild(st.el);tex(st.el);
+  st.el.scrollIntoView({block:"end"});bstatus();
+  // Arya writes and speaks at the same time; the next step starts when both are finished
+  let left=2;const both=()=>{if(--left===0&&B.playing&&B.i===i)setTimeout(()=>{if(B.playing&&B.i===i)bnext();},450);};
+  requestAnimationFrame(()=>writeEl(st.el,both));
+  speakThen(plain(st.say),both);
 }
 function bnext(){if(B.i>=B.steps.length-1){B.playing=false;bstatus();return;}B.i++;bshow(B.i);}
-function bstop(){B.token++;hush2();}
+function bstop(){B.token++;hush2();if(B.cancelWrite){const c=B.cancelWrite;B.cancelWrite=null;c();}}
 function startBoard(steps){B.steps=steps;B.i=-1;B.playing=true;$("bsurf").textContent="";bstatus();setTimeout(bnext,300);}
 async function openBoard(row){
   bstop();B.steps=[];B.i=-1;$("board").hidden=false;
