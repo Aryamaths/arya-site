@@ -260,6 +260,10 @@ body.fresh #insp{display:flex}
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;width:100%;height:100%}
 #sky .gal,#sky .mw{display:none}
 #sky .cloud,#sky .dayonly{display:none}
+#meteor{position:fixed;z-index:-1;left:0;top:0;width:150px;height:2px;border-radius:2px;pointer-events:none;opacity:0;display:none;
+  background:linear-gradient(90deg,transparent,#cfd8ff88 55%,#fff);box-shadow:0 0 8px 1px #c9d4ff66;transform-origin:100% 50%}
+#meteor::after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px #e6ecff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #meteor{display:block}}:root[data-theme=dark] #meteor{display:block}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) #sky .dayonly{display:inline}}:root[data-theme=light] #sky .dayonly{display:inline}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) body{background-image:radial-gradient(circle at 86% 7%,#fffbe8 0,#ffe7a8cc 7%,#ffd27a33 18%,transparent 34%),linear-gradient(180deg,#a9d4ff 0%,#cfe6ff 38%,#f3ecf2 72%,#ffe0cc 100%)!important;background-attachment:fixed}:root:not([data-theme=dark]) #sky .st{display:none}:root:not([data-theme=dark]) #sky .cloud{display:inline}:root:not([data-theme=dark]) #sky .cl{opacity:.22}}
 :root[data-theme=light] body{background-image:radial-gradient(circle at 86% 7%,#fffbe8 0,#ffe7a8cc 7%,#ffd27a33 18%,transparent 34%),linear-gradient(180deg,#a9d4ff 0%,#cfe6ff 38%,#f3ecf2 72%,#ffe0cc 100%)!important;background-attachment:fixed}:root[data-theme=light] #sky .st{display:none}:root[data-theme=light] #sky .cloud{display:inline}:root[data-theme=light] #sky .cl{opacity:.22}
@@ -289,6 +293,7 @@ body.fresh #insp{display:flex}
 </head>
 <body class="fresh">
 <svg id="sky" aria-hidden="true"></svg>
+<div id="meteor" aria-hidden="true"></div>
 
 <div class="top">
   <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 13h9"/></svg></span>Arya</div>
@@ -934,6 +939,19 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
     b.querySelector("svg").innerHTML=t==="dark"?moon:t==="light"?sun:auto;b.querySelector(".lbl").textContent=names[t];b.title=tips[t];b.setAttribute("aria-label",tips[t]);};
   b.addEventListener("click",()=>{t=t==="auto"?"dark":t==="dark"?"light":"auto";store.set("arya_theme",t);apply();});
   apply();
+})();
+/* ---------- a shooting star now and then (Night only) ---------- */
+(function(){
+  const m=document.getElementById("meteor");if(!m||!m.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const fly=()=>{
+    if(getComputedStyle(m).display!=="none"&&!document.hidden){
+      const W=innerWidth,H=innerHeight,x=W*(.25+Math.random()*.7),y=H*(.04+Math.random()*.3),ang=150+Math.random()*25,len=W*(.25+Math.random()*.2);
+      const dx=Math.cos(ang*Math.PI/180)*len,dy=Math.sin(ang*Math.PI/180)*len,rot=`rotate(${ang}deg)`;
+      m.animate([{transform:`translate(${x}px,${y}px) ${rot} scaleX(.2)`,opacity:0},{offset:.15,opacity:1},{transform:`translate(${x+dx}px,${y+dy}px) ${rot} scaleX(1)`,opacity:.9,offset:.8},{transform:`translate(${x+dx*1.1}px,${y+dy*1.1}px) ${rot} scaleX(.6)`,opacity:0}],{duration:1100,easing:"ease-out"});
+    }
+    setTimeout(fly,14000+Math.random()*12000);
+  };
+  setTimeout(fly,4000);
 })();
 /* ---------- night sky with maths constellations ---------- */
 (function(){
