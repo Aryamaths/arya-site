@@ -245,6 +245,9 @@ body.fresh #insp{display:flex}
 #insp small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
 #insp b{display:block;font-size:15.5px;line-height:1.3;color:var(--ink)}
 #insp p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--mut)}
+#insp{cursor:pointer;transition:border-color .15s,transform .15s}
+#insp:hover,#insp:focus-visible{border-color:var(--acc);transform:translateY(-1px)}
+#insp .more{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--acc)}
 @media (min-width:1180px){#insp{display:flex;position:fixed;left:18px;bottom:18px;width:270px;margin:0;z-index:2;opacity:.92}body.fresh #insp{position:fixed}}
 @media (max-height:640px) and (max-width:1179px){body.fresh #insp{display:none}}
 </style>
@@ -291,7 +294,7 @@ body.fresh #insp{display:flex}
     <button type="button" data-a="test">📝 10-question test</button>
     <button type="button" data-a="tough">🎯 Tough JEE question</button>
   </div>
-<aside id="insp" aria-label="Today's inspiration"><div class="art" aria-hidden="true"></div><div><small>Today's inspiration</small><b></b><p></p></div></aside>
+<aside id="insp" role="button" tabindex="0" aria-label="Today's inspiration. Tap to hear the story from Arya"><div class="art" aria-hidden="true"></div><div><small>Today's inspiration</small><b></b><p></p><span class="more">Tap to read the story →</span></div></aside>
   <p class="note">Arya can make mistakes. Check important answers with your teacher. · <a href="/privacy.html">Privacy</a></p>
 </div>
 
@@ -909,6 +912,12 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
   box.querySelector(".art").innerHTML=x.a;
   box.querySelector("b").textContent=x.n+" · "+x.y;
   box.querySelector("p").textContent=x.t;
+  // tap: Arya tells the full story in the chat
+  const ask=()=>{if(busy)return;
+    q.value=x.sky?("Tell me the story of "+x.n+" in simple words: what it is, how we found out, and one amazing fact a JEE student would love. Keep it short and exciting."):("Tell me the story of "+x.n+" ("+x.y+") in simple words: their life, their big idea explained so a JEE student can understand it, and one lesson I can take from them. Keep it short and inspiring.");
+    upd();$("f").requestSubmit();};
+  box.addEventListener("click",ask);
+  box.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();ask();}});
 })();
 // reopen the last chat after a refresh, so scrolling up still shows it
 setTimeout(()=>{try{if(sessionStorage.getItem("arya_new")){sessionStorage.removeItem("arya_new");return;}const c=allChats()[0];if(c&&!hist.length&&Date.now()-c.t<12*3600e3)openChat(c.id);}catch(e){}},0);
