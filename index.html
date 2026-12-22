@@ -289,6 +289,21 @@ body.fresh #insp{display:flex}
 .pdfdoc code{background:#eef3ff;padding:1px 5px;border-radius:5px}.pdfdoc strong{color:#121a33}
 .pdfdoc hr{border:none;border-top:1px solid #dde3f0;margin:14px 0}.pdfdoc svg{color:#1a1f36}
 .pdfbtn.ready{color:#fff;background:#3d5bd9;border-radius:999px;padding:8px 16px}
+
+/* ---------- narrow phones: smaller heading, one swipeable row of quick buttons ---------- */
+@media (max-width:560px){
+  #hello h1{font-size:clamp(24px,7.4vw,30px)!important;line-height:1.12}
+  #hello{padding-bottom:10px}
+  .sub{font-size:15px!important}
+  .swoosh{margin:2px auto 8px}
+  body.fresh #chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    margin:10px -16px 0;padding:2px 16px 4px;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}
+  body.fresh #chips::-webkit-scrollbar{display:none}
+  #chips button{flex:none;white-space:nowrap;scroll-snap-align:start;font-size:14px!important;padding:6px 12px!important;min-height:36px}
+  body.fresh .dock{padding-bottom:3vh}
+  #insp{margin-top:12px;padding:10px 12px}
+  #insp .art{width:52px;height:52px}
+}
 </style>
 </head>
 <body class="fresh">
