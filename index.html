@@ -312,7 +312,7 @@ const EX=[["JEE problem","How many words can be made from the letters of MISSISS
 const $=id=>document.getElementById(id);
 const chat=$("chat"),q=$("q"),send=$("send"),scroller=$("scroll");
 const AV='<div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 13h9"/></svg></div>';
-const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let hist=[],img=null,busy=false,code=store.get("arya_code")||"",pending=null;
 
 $("ex").innerHTML=EX.map((e,i)=>`<button type="button" data-i="${i}"><b>${e[0]}</b><span>${e[1]}</span></button>`).join("");
@@ -390,7 +390,7 @@ function err(t){const d=document.createElement("p");d.className="err";d.textCont
 function upd(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,180)+"px";send.disabled=busy||(!q.value.trim()&&!img);}
 q.addEventListener("input",upd);
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&window.matchMedia("(pointer:fine)").matches){e.preventDefault();$("f").requestSubmit();}});
-$("new").addEventListener("click",()=>location.reload());
+$("new").addEventListener("click",()=>{try{sessionStorage.setItem("arya_new","1")}catch(e){}location.reload();});
 
 /* ---------- photo: shrink before sending ---------- */
 async function shrink(file){
@@ -510,6 +510,7 @@ $("f").addEventListener("submit",e=>{
   const msg=text||"Here is my question (photo attached).";
   userRow(msg,img);
   hist.push({role:"user",text:msg,image:img||undefined});
+  saveChat();
   img=null;$("file").value="";$("pv").style.display="none";q.value="";upd();
   run(botRow());
 });
@@ -539,8 +540,15 @@ function saveChat(){
   if(!chatId)chatId=Date.now().toString(36);
   const first=hist.find(m=>m.role==="user");
   const rest=allChats().filter(c=>c.id!==chatId);
-  rest.unshift({id:chatId,title:(first?first.text:"Chat").slice(0,70),t:Date.now(),msgs:hist.map(m=>({role:m.role,text:m.text,img:!!m.image,board:!!m.board}))});
-  store.set(CH,JSON.stringify(rest.slice(0,30)));
+  const cur={id:chatId,title:(first?first.text:"Chat").slice(0,70),t:Date.now(),msgs:hist.map(m=>({role:m.role,text:m.text,img:!!m.image,board:!!m.board}))};
+  // phone storage is small: if it is full, drop the oldest chats until this one fits
+  let keep=rest.slice(0,29);
+  while(!store.set(CH,JSON.stringify([cur,...keep]))){
+    if(keep.length){keep=keep.slice(0,-1);continue;}
+    // even alone it is too big: keep only the latest 20 messages of this chat
+    if(cur.msgs.length>20){cur.msgs=cur.msgs.slice(-20);continue;}
+    break;
+  }
 }
 function openChat(id){
   const c=allChats().find(x=>x.id===id);if(!c)return;
@@ -772,6 +780,8 @@ if(SR){$("mic").style.display="flex";$("lang").style.display="block";setLang();}
 $("mic").addEventListener("click",startRec);
 $("talk").addEventListener("click",startRec);
 $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";store.set("arya_lang",lang);setLang();});
+// reopen the last chat after a refresh, so scrolling up still shows it
+setTimeout(()=>{try{if(sessionStorage.getItem("arya_new")){sessionStorage.removeItem("arya_new");return;}const c=allChats()[0];if(c&&!hist.length&&Date.now()-c.t<12*3600e3)openChat(c.id);}catch(e){}},0);
 }
 </script>
 </body>
