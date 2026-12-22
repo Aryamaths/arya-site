@@ -906,7 +906,7 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
       const L=Math.hypot(x2-x1,y2-y1),nx=-(y2-y1)/L,ny=(x2-x1)/L;
       const c=add("circle",{cx:(x1+(x2-x1)*t+nx*off).toFixed(1),cy:(y1+(y2-y1)*t+ny*off).toFixed(1),r:(.3+r()*.6).toFixed(2),fill:"#fff"},null,mw);c.style.opacity=(.15+r()*.5).toFixed(2);}
     // a spiral galaxy with two arms
-    const gx=W*(ph0?.46:.78),gy=H*(ph0?.925:.24),R=Math.min(W,H)*(ph0?.15:.13);
+    const gx=W*(ph0?.80:.78),gy=H*(ph0?.105:.24),R=Math.min(W,H)*(ph0?.12:.13);
     const gal=add("g",{class:"gal",transform:`translate(${gx.toFixed(1)} ${gy.toFixed(1)}) rotate(-28) scale(1 .5)`});
     add("circle",{r:(R*1.15).toFixed(1),fill:"url(#galcore)"},null,gal);
     for(let arm=0;arm<2;arm++)for(let th=0;th<9.5;th+=.045){
@@ -926,7 +926,7 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
       {name:"PARABOLA",x:W*(ph?.17:.12),y:H*(ph?.10:.30),pts:[-1,-.6,-.25,0,.25,.6,1].map(t=>[t*S*.5,-t*t*S*.6])},
       {name:"TRIANGLE",x:W*(ph?.66:.84),y:H*(ph?.97:.58),pts:[[0,0],[S*.55,0],[0,-S*.42],[0,0]]},
       {skip:ph0,name:"SINE WAVE",x:W*(ph?.06:.60),y:H*(ph?.90:.88),pts:Array.from({length:9},(_,i)=>[i*S*.12,-Math.sin(i*Math.PI/4)*S*.16])},
-      {name:"CIRCLE",x:W*(ph?.85:.90),y:H*(ph?.08:.20),pts:Array.from({length:9},(_,i)=>[Math.cos(i*Math.PI/4)*S*.2,Math.sin(i*Math.PI/4)*S*.2])}
+      {skip:ph0,name:"CIRCLE",x:W*(ph?.85:.90),y:H*(ph?.08:.20),pts:Array.from({length:9},(_,i)=>[Math.cos(i*Math.PI/4)*S*.2,Math.sin(i*Math.PI/4)*S*.2])}
     ];
     // Fibonacci squares 1,1,2,3,5,8 with the golden spiral through them
     {const u=Math.min(W,H)*(ph0?.011:.012),fx=W*(ph0?.05:.05),fy=H*(ph0?.875:.58);
