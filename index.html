@@ -235,6 +235,18 @@ textarea:focus-visible{outline:none}
 #chalkstick.on{display:block}
 @media (max-width:520px){#bsurf{font-size:18px;padding:12px 14px 40px}#bsurf h3{font-size:21px}.bframe{border-width:7px}.boardbtn{margin-left:14px}}
 .box:focus-within{border-color:var(--acc)}
+
+/* ---------- Today's inspiration: one mathematician, scientist or sky wonder per day ---------- */
+#insp{display:none;max-width:420px;margin:16px auto 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:12px 14px;gap:12px;align-items:center;text-align:left;position:relative;overflow:hidden}
+body.fresh #insp{display:flex}
+#insp .art{flex:none;width:64px;height:64px;border-radius:12px;background:#21392e;color:#f4f1e8;display:grid;place-items:center;font-family:"Kalam",cursive;font-size:15px;line-height:1.1;text-align:center;padding:4px;position:relative;overflow:hidden}
+#insp.sky .art{background:radial-gradient(1px 1px at 12px 14px,#fff,transparent),radial-gradient(1px 1px at 44px 9px,#fff,transparent),radial-gradient(1.5px 1.5px at 30px 40px,#fff,transparent),radial-gradient(1px 1px at 52px 50px,#fffa,transparent),radial-gradient(1px 1px at 8px 52px,#fffa,transparent),radial-gradient(ellipse at 50% 50%,#5b4b9a 0%,#1a1636 55%,#07070f 100%)}
+#insp .art svg{width:52px;height:52px}
+#insp small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+#insp b{display:block;font-size:15.5px;line-height:1.3;color:var(--ink)}
+#insp p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--mut)}
+@media (min-width:1180px){#insp{display:flex;position:fixed;left:18px;bottom:18px;width:270px;margin:0;z-index:2;opacity:.92}body.fresh #insp{position:fixed}}
+@media (max-height:640px) and (max-width:1179px){body.fresh #insp{display:none}}
 </style>
 </head>
 <body class="fresh">
@@ -279,6 +291,7 @@ textarea:focus-visible{outline:none}
     <button type="button" data-a="test">📝 10-question test</button>
     <button type="button" data-a="tough">🎯 Tough JEE question</button>
   </div>
+<aside id="insp" aria-label="Today's inspiration"><div class="art" aria-hidden="true"></div><div><small>Today's inspiration</small><b></b><p></p></div></aside>
   <p class="note">Arya can make mistakes. Check important answers with your teacher. · <a href="/privacy.html">Privacy</a></p>
 </div>
 
@@ -826,6 +839,37 @@ if(SR){$("mic").style.display="flex";$("lang").style.display="block";setLang();}
 $("mic").addEventListener("click",startRec);
 $("talk").addEventListener("click",startRec);
 $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";store.set("arya_lang",lang);setLang();});
+
+/* ---------- Today's inspiration (changes every day) ---------- */
+(function(){
+  const S=(d)=>'<svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+  const L=[
+    {n:"Srinivasa Ramanujan",y:"1887–1920",a:"1729",t:"1729 = 1³ + 12³ = 9³ + 10³, the smallest number that is a sum of two cubes in two ways. Hardy called it a dull taxi number; Ramanujan saw this at once."},
+    {n:"Leonhard Euler",y:"1707–1783",a:"<span style=\"font-size:13px;white-space:nowrap\">e<sup>iπ</sup>+1=0</span>",t:"Euler's identity joins e, i, π, 1 and 0 in one line. He kept writing mathematics even after losing his eyesight."},
+    {n:"Carl Friedrich Gauss",y:"1777–1855",a:"1+…+100<br>= 5050",t:"The story goes that as a schoolboy he added 1 to 100 in seconds by pairing 1+100, 2+99, … into 50 pairs of 101."},
+    {n:"Isaac Newton",y:"1643–1727",a:"F = ma",t:"“If I have seen further it is by standing on the shoulders of Giants.” (letter to Robert Hooke, 1675)"},
+    {n:"David Hilbert",y:"1862–1943",a:"23",t:"In 1900 he listed 23 problems that shaped a century of mathematics. His epitaph: “We must know. We will know.”"},
+    {n:"Bernhard Riemann",y:"1826–1866",a:"ζ(s)",t:"In 1859 he wrote one short paper on prime numbers. The Riemann Hypothesis from it became the most famous problem in mathematics."},
+    {n:"Henri Poincaré",y:"1854–1912",a:S('<circle cx="26" cy="26" r="17"/><ellipse cx="26" cy="26" rx="17" ry="6"/><path d="M26 9v34" stroke-dasharray="2 3"/>'),t:"In 1904 he asked whether every simply connected closed 3-dimensional space is a sphere. It took a century to answer."},
+    {n:"Grigori Perelman",y:"born 1966",a:S('<circle cx="26" cy="26" r="17"/><path d="M14 30c6 6 18 6 24 0"/><path d="M18 20h.01M34 20h.01" stroke-width="4"/>'),t:"Proved the Poincaré Conjecture in 2002–03 using Ricci flow, and declined both the Fields Medal and the $1 million Clay prize."},
+    {n:"Paul Erdős",y:"1913–1996",a:"1500+<br>papers",t:"Wrote with over 500 co-authors. Mathematicians still count their “Erdős number”: how many collaboration steps away from him they are."},
+    {n:"John Nash",y:"1928–2015",a:S('<rect x="9" y="9" width="34" height="34" rx="3"/><path d="M26 9v34M9 26h34"/><circle cx="17.5" cy="17.5" r="4" fill="currentColor"/>'),t:"His idea of an equilibrium in games, from a 28-page PhD thesis, won him the 1994 Nobel Prize in Economics."},
+    {n:"Richard Feynman",y:"1918–1988",a:S('<path d="M8 12l12 14-12 14M44 12L32 26l12 14"/><path d="M20 26c2-4 4 4 6 0s4 4 6 0"/>'),t:"“What I cannot create, I do not understand.” (written on his blackboard)"},
+    {n:"Albert Einstein",y:"1879–1955",a:"E = mc²",t:"In 1905, at 26, while working in a patent office, he published papers on light, atoms and relativity."},
+    {n:"Terence Tao",y:"born 1975",a:"IMO<br>gold at 13",t:"IMO bronze at 10, silver at 11, and gold at 13, the youngest ever. Fields Medal in 2006. He writes that you don't need to be a genius to do maths."},
+    {n:"Emmy Noether",y:"1882–1935",a:S('<path d="M26 8v36M8 26h36"/><circle cx="26" cy="26" r="11"/>'),t:"Noether's theorem: every symmetry of nature gives a conservation law, like energy or momentum."},
+    {n:"Aryabhata",y:"476–550 CE",a:"π ≈<br>3.1416",t:"At 23 he wrote the Aryabhatiya, giving π ≈ 3.1416 and saying the Earth spins on its axis."},
+    {sky:1,n:"The Andromeda Galaxy",y:"2.5 million light years away",a:"",t:"One of the farthest things you can see with bare eyes. The light reaching you tonight left it before modern humans existed."},
+    {sky:1,n:"The Milky Way",y:"our home galaxy",a:"",t:"Somewhere between 100 and 400 billion stars, and our Sun is just one of them, about 26,000 light years from the centre."},
+    {sky:1,n:"Light from the Sun",y:"8 minutes 20 seconds",a:"",t:"The sunlight on your desk left the Sun about 8 minutes ago. Distance ÷ speed: 1.5 × 10⁸ km ÷ 3 × 10⁵ km/s ≈ 500 s."}
+  ];
+  const d=new Date(),day=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  const x=L[day%L.length],box=document.getElementById("insp");if(!box)return;
+  box.classList.toggle("sky",!!x.sky);
+  box.querySelector(".art").innerHTML=x.a;
+  box.querySelector("b").textContent=x.n+" · "+x.y;
+  box.querySelector("p").textContent=x.t;
+})();
 // reopen the last chat after a refresh, so scrolling up still shows it
 setTimeout(()=>{try{if(sessionStorage.getItem("arya_new")){sessionStorage.removeItem("arya_new");return;}const c=allChats()[0];if(c&&!hist.length&&Date.now()-c.t<12*3600e3)openChat(c.id);}catch(e){}},0);
 }
