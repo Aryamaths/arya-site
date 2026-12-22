@@ -254,7 +254,7 @@ body.fresh #insp{display:flex}
 #insp:hover,#insp:focus-visible{border-color:var(--acc);transform:translateY(-1px)}
 #insp .more{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--acc)}
 @media (min-width:1180px){#insp{display:flex;position:fixed;left:18px;bottom:18px;width:270px;margin:0;z-index:2;opacity:.92}body.fresh #insp{position:fixed}}
-@media (max-height:640px) and (max-width:1179px){body.fresh #insp{display:none}}
+@media (max-height:470px) and (max-width:1179px){body.fresh #insp{display:none}}
 
 /* ---------- Sky: twinkling stars, a faint galaxy, and maths constellations ---------- */
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;width:100%;height:100%}
@@ -300,8 +300,13 @@ body.fresh #insp{display:flex}
     margin:10px -16px 0;padding:2px 16px 4px;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}
   body.fresh #chips::-webkit-scrollbar{display:none}
   #chips button{flex:none;white-space:nowrap;scroll-snap-align:start;font-size:14px!important;padding:6px 12px!important;min-height:36px}
-  body.fresh .dock{padding-bottom:3vh}
-  #insp{margin-top:12px;padding:10px 12px}
+  /* home screen on phones: heading in the middle, then today's card, question box and buttons at the bottom like a chat app */
+  body.fresh main{flex:1 1 auto;margin-top:0;display:flex;flex-direction:column;justify-content:center}
+  body.fresh .dock{margin-bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+  body.fresh #insp{order:-1;margin:0 auto 12px;width:100%;box-sizing:border-box}
+  body.fresh .dock>.box{width:100%;box-sizing:border-box;align-self:stretch}
+  .box .bar,.box .tools{min-width:0}#mode{padding-left:10px!important;padding-right:10px!important}
+  #insp{padding:10px 12px}
   #insp .art{width:52px;height:52px}
 }
 </style>
