@@ -301,7 +301,9 @@ body.fresh #insp{display:flex}
   body.fresh #chips::-webkit-scrollbar{display:none}
   #chips button{flex:none;white-space:nowrap;scroll-snap-align:start;font-size:14px!important;padding:6px 12px!important;min-height:36px}
   /* home screen on phones: heading in the middle, then today's card, question box and buttons at the bottom like a chat app */
-  body.fresh main{flex:1 1 auto;margin-top:0;display:flex;flex-direction:column;justify-content:center}
+  body.fresh{height:auto;min-height:100dvh}
+  body.fresh main{flex:1 0 auto;margin-top:0;display:flex;flex-direction:column}
+  body.fresh #chat{margin-block:auto;width:100%;box-sizing:border-box}
   body.fresh .dock{margin-bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
   body.fresh #insp{order:-1;margin:0 auto 12px;width:100%;box-sizing:border-box}
   body.fresh .dock>.box{width:100%;box-sizing:border-box;align-self:stretch}
@@ -1025,6 +1027,9 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
       const cands=[[gx,gy,R]];
       if(gr){const g=gr.getBoundingClientRect(),sp=g.top-top;if(sp>30)cands.push([W*.8,top+sp/2,Math.min(R,sp*.7)]);
         if(W-g.right>R*2.4)cands.push([(g.right+W)/2,g.top+g.height/2,R]);}
+      // the gap between the heading and today's card (or the question box)
+      {const h=document.getElementById("hello"),nx=[document.getElementById("insp"),document.getElementById("f")].filter(e=>e&&e.offsetParent).map(e=>e.getBoundingClientRect().top);
+        if(h&&nx.length){const hb=h.getBoundingClientRect().bottom,gt=Math.min(...nx)-hb;if(gt>26)cands.push([W*.72,hb+gt/2,Math.min(R,gt*.72)]);}}
       const ins=document.getElementById("insp");if(ins&&ins.offsetParent){const b=ins.getBoundingClientRect();cands.push([W*.6,(b.bottom+H)/2,Math.min(R,(H-b.bottom)*.6)]);}
       for(const sc of [1,.75,.55])for(const [x,y,r] of cands){if(free(x,y,r*sc)){gx=x;gy=y;R=r*sc;cands.length=0;break;}}
       if(cands.length)R=0;}
