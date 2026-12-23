@@ -231,7 +231,10 @@ textarea:focus-visible{outline:none}
 .fig{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:440px}
 .fig svg{display:block;width:100%;height:auto;overflow:visible}
 .fig.drawing{color:var(--mut);font-size:14px;padding:16px;text-align:center}
-#bsurf .fig{background:transparent;border:1px dashed #f4f1e855;color:#f4f1e8;max-width:520px}
+#bsurf .fig{background:transparent;border:none;color:#f4f1e8;max-width:520px;padding:0}
+#bsurf .bstep.fig{border:none;background:none}
+#bsurf svg :is(line,polyline,polygon,path,circle,ellipse,rect){stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#bsurf svg text{font-family:"Kalam",cursive;font-size:16px}
 .boardbtn{display:none;margin:6px 0 0 14px;border:none;background:none;color:light-dark(#2f6b4f,#7fc6a0);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .boardbtn svg{width:18px;height:18px;flex:none}
 .boardbtn:hover span{text-decoration:underline;text-underline-offset:3px}
@@ -789,7 +792,7 @@ function parseBoard(t){
 }
 function makeSteps(script){
   return parseBoard(script).map(x=>{const el=document.createElement("div");el.className="bstep";el.innerHTML=md(x.w.trim());
-    if(el.querySelector(".fig")&&!el.textContent.replace(/✏️ Drawing diagram…/,"").trim().length)el.classList.add("fig");
+    if(el.querySelector(".fig")&&onlyFig(el))el.classList.add("fig");
     return {el,say:x.s.trim()||(el.querySelector(".fig")?"Ye diagram dekho.":plain(el.textContent))};});
 }
 // fallback if the board script can't be made: use the answer's own blocks
@@ -826,15 +829,34 @@ function speakThen(text,done){
 }
 // write a step on the board line by line, left to right, with a chalk following the writing
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function onlyFig(el){const c=el.cloneNode(true);c.querySelectorAll("svg").forEach(x=>x.remove());return !c.textContent.replace(/✏️ Drawing diagram…/,"").trim();}
 function writeEl(el,done){
   const stick=$("chalkstick");let raf=0,over=false;
   const finish=()=>{if(over)return;over=true;cancelAnimationFrame(raf);el.style.clipPath="";stick.classList.remove("on");done&&done();};
   B.cancelWrite=finish;
   if(calm){finish();return;}
   const box=el.getBoundingClientRect();if(!box.width||!box.height){finish();return;}
+  // a diagram on its own: draw it with chalk, one line at a time, then the labels
+  if(el.querySelector("svg")&&onlyFig(el)){
+    const svg=el.querySelector("svg"),shapes=[...svg.querySelectorAll("line,polyline,polygon,path,circle,ellipse,rect")],labels=[...svg.querySelectorAll("text")];
+    labels.forEach(t=>{t.style.opacity="0";t.style.transition="opacity .45s";});
+    const lens=shapes.map(g=>{let L=0;try{L=g.getTotalLength();}catch(x){}return L||100;});
+    shapes.forEach((g,i)=>{g.style.strokeDasharray=lens[i];g.style.strokeDashoffset=lens[i];});
+    el.style.clipPath="";stick.classList.add("on");
+    const durs=lens.map(L=>Math.min(1400,Math.max(280,L*4)));let gi=0,t0=performance.now();
+    const step=now=>{if(over)return;
+      if(gi>=shapes.length){stick.classList.remove("on");let n=0;const show=()=>{if(over)return;if(n>=labels.length){setTimeout(finish,300);return;}labels[n++].style.opacity="1";setTimeout(show,160);};show();return;}
+      const g=shapes[gi],p=Math.min(1,(now-t0)/durs[gi]);g.style.strokeDashoffset=lens[gi]*(1-p);
+      try{const pt=g.getPointAtLength(lens[gi]*p),m=g.getScreenCTM();if(m){const sp=new DOMPoint(pt.x,pt.y).matrixTransform(m);stick.style.left=sp.x+"px";stick.style.top=(sp.y-6)+"px";}}catch(x){}
+      if(p>=1){g.style.strokeDasharray="";g.style.strokeDashoffset="";gi++;t0=now;}
+      raf=requestAnimationFrame(step);};
+    const prevFinish=finish;
+    B.cancelWrite=()=>{shapes.forEach(g=>{g.style.strokeDasharray="";g.style.strokeDashoffset="";});labels.forEach(t=>t.style.opacity="1");prevFinish();};
+    raf=requestAnimationFrame(step);return;
+  }
   // find the visual lines of writing inside the step
   let rows=[];
-  if(el.querySelector("svg")&&!el.textContent.trim().replace(/✏️ Drawing diagram…/,"").length){rows=[{t:0,b:box.height,l:0,r:box.width}];}
+  if(el.querySelector("svg")&&onlyFig(el)){rows=[{t:0,b:box.height,l:0,r:box.width}];}
   else{
     const rg=document.createRange(),tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),rects=[];
     for(let n;(n=tw.nextNode());){if(!n.nodeValue.trim())continue;rg.selectNodeContents(n);rects.push(...rg.getClientRects());}
