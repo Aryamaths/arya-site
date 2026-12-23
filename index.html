@@ -7,6 +7,7 @@
 <meta name="description" content="Arya is an AI tutor by Deepak Sir for Maths, Physics and Chemistry: school, JEE, Olympiad, plus college and research maths. Ask by typing, speaking or sending a photo.">
 <meta name="theme-color" content="#d97706">
 <meta name="color-scheme" content="light dark" id="csmeta">
+<script>try{var t=localStorage.getItem("arya_theme")||"auto",h=new Date().getHours();document.documentElement.setAttribute("data-theme",t==="auto"?(h>=6&&h<18?"light":"dark"):t);}catch(e){}</script>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Arya">
@@ -995,18 +996,19 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
 
 
 
-/* ---------- theme switch: Auto (follow phone) → Night sky → Day ---------- */
+/* ---------- theme switch: Auto (by the clock: Day 6 am-6 pm, Night otherwise) → Night sky → Day ---------- */
 (function(){
   const b=document.getElementById("themebtn");if(!b)return;
-  const names={auto:"Auto",dark:"Night",light:"Day"},tips={auto:"Theme follows your phone. Tap for Night sky.",dark:"Night sky. Tap for Day.",light:"Day. Tap to follow your phone again."};
+  const names={auto:"Auto",dark:"Night",light:"Day"},tips={auto:"Auto: Day sky from 6 am to 6 pm, Night sky after that. Tap to keep Night always.",dark:"Night sky always. Tap for Day always.",light:"Day sky always. Tap for Auto (changes with the time)."};
   const moon='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',sun='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',auto='<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>';
-  let t=store.get("arya_theme")||"dark";
-  const apply=()=>{if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t);
+  let t=store.get("arya_theme")||"auto";
+  const byClock=()=>{const h=new Date().getHours();return h>=6&&h<18?"light":"dark";};
+  const apply=()=>{const eff=t==="auto"?byClock():t;document.documentElement.setAttribute("data-theme",eff);
     // "only light" stops phone browsers (Chrome's auto dark mode) from darkening the Day sky
-    const cm=document.getElementById("csmeta");if(cm)cm.content=t==="light"?"only light":t==="dark"?"dark":"light dark";
+    const cm=document.getElementById("csmeta");if(cm)cm.content=eff==="light"?"only light":"dark";
     b.querySelector("svg").innerHTML=t==="dark"?moon:t==="light"?sun:auto;b.querySelector(".lbl").textContent=names[t];b.title=tips[t];b.setAttribute("aria-label",tips[t]);};
   b.addEventListener("click",()=>{t=t==="auto"?"dark":t==="dark"?"light":"auto";store.set("arya_theme",t);apply();});
-  apply();
+  apply();setInterval(()=>{if(t==="auto")apply();},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&t==="auto")apply();});
 })();
 /* ---------- a shooting star now and then (Night only) ---------- */
 (function(){
