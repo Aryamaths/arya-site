@@ -4,6 +4,8 @@
 
 import { PARABOLA_PYQ } from "../lib/pyq-parabola.js";
 import { MAIN2025_PYQ } from "../lib/pyq-main-2025.js";
+import { SEQ_PYQ } from "../lib/pyq-sequences.js";
+import { pickPYQ } from "../lib/pick.js";
 
 export const config = { runtime: "edge" };
 
@@ -172,6 +174,10 @@ export default async function handler(req) {
   const lastHasImage = messages[messages.length - 1].content.some(c => c.type === "image");
   const main2025 = /2025|pyq|previous year|jee main|shift|relation|equivalence|complex|matri|determinant|binomial|probabilit|locus|ellipse|parabol|circle|chord|shortest distance|limit|integra|area|differential|vector|quadratic|roots|progression|\bA\.?P\b|sequence|permutation|combination|arrange|variance|continu|differentiab|minimum|maximum|inverse|sin\^?-1|plane|line/i;
   if (lastHasImage || main2025.test(recent)) banks.push(MAIN2025_PYQ);
+  // Big chapter banks: only the few closest questions are sent.
+  const lastText = messages[messages.length - 1].content.map(c => c.text || "").join(" ");
+  const seq = pickPYQ(SEQ_PYQ, lastText);
+  if (seq.length) banks.push("PYQ BANK, Sequences and Series (JEE Main 2019-2024, verified answers; '(old syllabus)' = topic removed from NTA's 2024 syllabus, say so if you use it). Closest matches to the student's question:\n" + seq.join("\n"));
 
   const payload = {
     model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
