@@ -4,7 +4,7 @@
 
 import { PARABOLA_PYQ } from "../lib/pyq-parabola.js";
 import { MAIN2025_PYQ } from "../lib/pyq-main-2025.js";
-import { SEQ_PYQ } from "../lib/pyq-sequences.js";
+import { CHAPTER_BANKS } from "../lib/banks.js";
 import { pickPYQ } from "../lib/pick.js";
 
 export const config = { runtime: "edge" };
@@ -176,8 +176,15 @@ export default async function handler(req) {
   if (lastHasImage || main2025.test(recent)) banks.push(MAIN2025_PYQ);
   // Big chapter banks: only the few closest questions are sent.
   const lastText = messages[messages.length - 1].content.map(c => c.text || "").join(" ");
-  const seq = pickPYQ(SEQ_PYQ, lastText);
-  if (seq.length) banks.push("PYQ BANK, Sequences and Series (JEE Main 2019-2024, verified answers; '(old syllabus)' = topic removed from NTA's 2024 syllabus, say so if you use it). Closest matches to the student's question:\n" + seq.join("\n"));
+  const bankText = (text, where) => {
+    const hits = [];
+    for (const b of CHAPTER_BANKS) for (const q of pickPYQ(b.items, text, { max: 4 })) hits.push([b.name, q]);
+    if (!hits.length) return "";
+    return "PYQ BANK, chapter-wise JEE Main 2019-2024 (verified answers; '(old syllabus)' = topic removed from NTA's 2024 syllabus, say so if you use it). Closest matches to " + where + ":\n" + hits.map(([n, q]) => n + ": " + q).join("\n");
+  };
+  const seqText = bankText(lastText, "the student's question");
+  const seq = seqText ? [1] : [];
+  if (seqText) banks.push(seqText);
 
   const payload = {
     model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
@@ -216,10 +223,8 @@ export default async function handler(req) {
   const addPhotoMatches = async () => {
     if (!lastHasImage) return;
     const text = await readPhoto();
-    const hits = pickPYQ(SEQ_PYQ, text + " " + lastText);
-    if (hits.length && !seq.length) {
-      payload.system.splice(payload.system.length - 1, 0, { type: "text", text: "PYQ BANK, Sequences and Series (JEE Main 2019-2024, verified answers; '(old syllabus)' = topic removed from NTA's 2024 syllabus, say so if you use it). Closest matches to the question in the student's photo:\n" + hits.join("\n") });
-    }
+    const t2 = bankText(text + " " + lastText, "the question in the student's photo");
+    if (t2 && !seq.length) payload.system.splice(payload.system.length - 1, 0, { type: "text", text: t2 });
   };
 
   const ask = () => fetch("https://api.anthropic.com/v1/messages", {
