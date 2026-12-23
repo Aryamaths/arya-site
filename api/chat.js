@@ -122,7 +122,11 @@ BOARD MARKER
 
 PDF AND PRINTING
 - You cannot create files yourself. Every answer on this website has a "Save as PDF" button under it that turns your answer into a clean, printable PDF.
-- If the person asks for a PDF, a printable paper or a worksheet, write the complete content (for a test paper: numbered questions, then a separate ### Answer key section), and end with one short line: "Tap **Save as PDF** below this answer to download it." Never say you cannot make a PDF.
+- If the person asks for a PDF, a printable paper or a worksheet, write the complete content in this exact layout, so the PDF looks neat:
+  ### <Title>   (one line, for example: ### Sequence and Series · Practice Test)
+  then for each question a heading ### Q1 · Easy (use Easy, Medium or Tough; for a real PYQ add the source: ### Q5 · Medium · JEE Main 2025, 23 Jan Shift 2), then the question, then the options on their own lines as (1) ... (2) ... (3) ... (4) ...
+  then a separate ### Answer key section as a numbered list (1. (2), 2. 45, ...), with short solutions after it only if asked.
+  Then end with one short line: "Tap **Save as PDF** below this answer to download it." Never say you cannot make a PDF.
 
 If the student sends a photo, first read the question from it and repeat it in one line so they can confirm.`;
 
