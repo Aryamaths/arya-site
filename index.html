@@ -1072,13 +1072,14 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
     // daytime: a bright sun with slowly turning rays, and puffy, crisp clouds (Day only)
     const cf=add("filter",{id:"cloudblur",x:"-30%",y:"-60%",width:"160%",height:"220%"},null,defs);add("feGaussianBlur",{stdDeviation:"1.2"},null,cf);
     const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    {const sr=Math.min(W,H)*(ph0?.075:.06),sx=W*.86,sy=H*.07+(ph0?42:0);
+    // a soft, warm sun glowing gently from behind the top corner (no hard rays)
+    {const sr=Math.min(W,H)*(ph0?.11:.085),sx=W*(ph0?.93:.9),sy=H*(ph0?.13:.09);
       const sun=add("g",{class:"dayonly",transform:`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`});
-      const sg=add("radialGradient",{id:"sung"},null,defs);[["0","#fff9e0"],["0.7","#ffe08a"],["1","#ffc94d"]].forEach(([o,c])=>add("stop",{offset:o,"stop-color":c},null,sg));
-      const rays=add("g",{opacity:".55"},null,sun);
-      for(let i=0;i<12;i++){const t=i*Math.PI/6;add("line",{x1:(Math.cos(t)*sr*1.35).toFixed(1),y1:(Math.sin(t)*sr*1.35).toFixed(1),x2:(Math.cos(t)*sr*(i%2?1.7:1.95)).toFixed(1),y2:(Math.sin(t)*sr*(i%2?1.7:1.95)).toFixed(1),stroke:"#ffcf5a","stroke-width":(sr*.12).toFixed(1),"stroke-linecap":"round"},null,rays);}
-      if(!still)add("animateTransform",{attributeName:"transform",type:"rotate",from:"0",to:"360",dur:"60s",repeatCount:"indefinite"},null,rays);
-      add("circle",{r:sr.toFixed(1),fill:"url(#sung)"},null,sun);}
+      const hg=add("radialGradient",{id:"sunhalo"},null,defs);[["0","#fff6d6",".9"],["0.35","#ffe9a8",".55"],["0.7","#ffd98a",".18"],["1","#ffd98a","0"]].forEach(([o,c,a])=>add("stop",{offset:o,"stop-color":c,"stop-opacity":a},null,hg));
+      const sg=add("radialGradient",{id:"sung",cx:".42",cy:".4",r:".65"},null,defs);[["0","#fffdf3"],["0.6","#fff0c2"],["1","#ffe08f"]].forEach(([o,c])=>add("stop",{offset:o,"stop-color":c},null,sg));
+      const halo=add("circle",{r:(sr*3.2).toFixed(1),fill:"url(#sunhalo)"},null,sun);
+      if(!still)add("animate",{attributeName:"r",values:`${(sr*3).toFixed(1)};${(sr*3.5).toFixed(1)};${(sr*3).toFixed(1)}`,dur:"9s",repeatCount:"indefinite"},null,halo);
+      add("circle",{r:sr.toFixed(1),fill:"url(#sung)",opacity:".95"},null,sun);}
     const puff=(cx,cy,w,par)=>{const g=add("g",{class:"cloud",filter:"url(#cloudblur)"},null,par);
       [[0,0,.42],[.38,-.22,.38],[.75,-.05,.34],[1.05,.06,.26],[-.32,.06,.28]].forEach(([dx,dy,r])=>add("circle",{cx:(cx+dx*w).toFixed(1),cy:(cy+dy*w).toFixed(1),r:(w*r).toFixed(1),fill:"#fff"},null,g));
       add("rect",{x:(cx-w*.6).toFixed(1),y:cy.toFixed(1),width:(w*1.9).toFixed(1),height:(w*.32).toFixed(1),rx:(w*.16).toFixed(1),fill:"#fff"},null,g);
