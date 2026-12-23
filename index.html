@@ -1037,10 +1037,29 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
     const rg=add("radialGradient",{id:"galcore"},null,defs);
     [["0","#fffaf0","1"],["0.12","#f3e6ff",".85"],["0.35","#9b7cf0",".35"],["0.7","#4b3aa8",".12"],["1","#4b3aa8","0"]].forEach(([o,c,a])=>add("stop",{offset:o,"stop-color":c,"stop-opacity":a},null,rg));
     const fb=add("filter",{id:"mwblur",x:"-20%",y:"-50%",width:"140%",height:"200%"},null,defs);add("feGaussianBlur",{stdDeviation:String(Math.round(Math.min(W,H)*.04))},null,fb);
-    // daytime clouds (shown only in Day mode)
-    const cf=add("filter",{id:"cloudblur",x:"-30%",y:"-60%",width:"160%",height:"220%"},null,defs);add("feGaussianBlur",{stdDeviation:"6"},null,cf);
-    [[.14,.20,1],[.70,.34,.8],[.30,.62,.9],[.82,.80,1.1]].forEach(([cx,cy,k])=>{const g=add("g",{class:"cloud",filter:"url(#cloudblur)",opacity:".6"});
-      const w=Math.min(W,H)*.11*k;[[0,0,1],[.55,-.25,.8],[1.05,0,.9],[.5,.15,1.1]].forEach(([dx,dy,z])=>add("ellipse",{cx:(W*cx+dx*w).toFixed(1),cy:(H*cy+dy*w).toFixed(1),rx:(w*.55*z).toFixed(1),ry:(w*.32*z).toFixed(1),fill:"#fff"},null,g));});
+    // daytime: a bright sun with slowly turning rays, and puffy, crisp clouds (Day only)
+    const cf=add("filter",{id:"cloudblur",x:"-30%",y:"-60%",width:"160%",height:"220%"},null,defs);add("feGaussianBlur",{stdDeviation:"1.2"},null,cf);
+    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    {const sr=Math.min(W,H)*(ph0?.075:.06),sx=W*.86,sy=H*.07+(ph0?42:0);
+      const sun=add("g",{class:"dayonly",transform:`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`});
+      const sg=add("radialGradient",{id:"sung"},null,defs);[["0","#fff9e0"],["0.7","#ffe08a"],["1","#ffc94d"]].forEach(([o,c])=>add("stop",{offset:o,"stop-color":c},null,sg));
+      const rays=add("g",{opacity:".55"},null,sun);
+      for(let i=0;i<12;i++){const t=i*Math.PI/6;add("line",{x1:(Math.cos(t)*sr*1.35).toFixed(1),y1:(Math.sin(t)*sr*1.35).toFixed(1),x2:(Math.cos(t)*sr*(i%2?1.7:1.95)).toFixed(1),y2:(Math.sin(t)*sr*(i%2?1.7:1.95)).toFixed(1),stroke:"#ffcf5a","stroke-width":(sr*.12).toFixed(1),"stroke-linecap":"round"},null,rays);}
+      if(!still)add("animateTransform",{attributeName:"transform",type:"rotate",from:"0",to:"360",dur:"60s",repeatCount:"indefinite"},null,rays);
+      add("circle",{r:sr.toFixed(1),fill:"url(#sung)"},null,sun);}
+    const puff=(cx,cy,w,par)=>{const g=add("g",{class:"cloud",filter:"url(#cloudblur)"},null,par);
+      [[0,0,.42],[.38,-.22,.38],[.75,-.05,.34],[1.05,.06,.26],[-.32,.06,.28]].forEach(([dx,dy,r])=>add("circle",{cx:(cx+dx*w).toFixed(1),cy:(cy+dy*w).toFixed(1),r:(w*r).toFixed(1),fill:"#fff"},null,g));
+      add("rect",{x:(cx-w*.6).toFixed(1),y:cy.toFixed(1),width:(w*1.9).toFixed(1),height:(w*.32).toFixed(1),rx:(w*.16).toFixed(1),fill:"#fff"},null,g);
+      add("ellipse",{cx:(cx+w*.35).toFixed(1),cy:(cy+w*.3).toFixed(1),rx:(w*.9).toFixed(1),ry:(w*.07).toFixed(1),fill:"#c9d9f2",opacity:".55"},null,g);
+      return g;};
+    (ph0?[[.10,.17,1],[.62,.25,.75],[.08,.55,.85],[.70,.62,1]]:[[.10,.16,1],[.42,.10,.7],[.66,.30,.85],[.28,.50,.75],[.86,.74,1]]).forEach(([x,y,k])=>{const g=puff(W*x,H*y,Math.min(W,H)*(ph0?.17:.12)*k);g.setAttribute("opacity",".95");});
+    // birds: a small flock gliding across, flapping now and then (Day only)
+    {const fl=add("g",{class:"dayonly",opacity:".55"});const by=H*(ph0?.40:.22),path=`M${-W*.1} ${by} C ${W*.3} ${by-40} ${W*.6} ${by+30} ${W*1.1} ${by-20}`;
+      [[0,0,1],[-18,-9,.8],[-16,10,.75]].forEach(([dx,dy,k],i)=>{const bd=add("g",{},null,fl);const inner=add("g",{transform:`translate(${dx} ${dy}) scale(${k})`},null,bd);
+        const w=add("path",{d:"M-7 0 Q-3.5 -4 0 0 Q3.5 -4 7 0",fill:"none",stroke:"#1B2A4A","stroke-width":"1.6","stroke-linecap":"round"},null,inner);
+        if(still){bd.setAttribute("transform",`translate(${W*.3} ${by})`);return;}
+        add("animate",{attributeName:"d",values:"M-7 0 Q-3.5 -4 0 0 Q3.5 -4 7 0;M-7 -2 Q-3.5 1 0 0 Q3.5 1 7 -2;M-7 0 Q-3.5 -4 0 0 Q3.5 -4 7 0",dur:(.7+i*.08)+"s",repeatCount:"indefinite"},null,w);
+        add("animateMotion",{dur:"38s",repeatCount:"indefinite",path,begin:(-i*.3)+"s"},null,bd);});}
     // Day: soft hills on the horizon and a paper plane flying along a parabola
     {const day=add("g",{class:"dayonly"});
       const hg=add("linearGradient",{id:"hill1",x1:"0",y1:"0",x2:"0",y2:"1"},null,defs);add("stop",{offset:"0","stop-color":"#c9b8e8"},null,hg);add("stop",{offset:"1","stop-color":"#f4cdb8"},null,hg);
