@@ -831,7 +831,7 @@ function bstatus(){$("bplay").textContent=B.playing?"⏸":"▶";$("bplay").setAt
 function speakThen(text,done){
   const tk=++B.token;const words=text.split(/\s+/).length;$("board").classList.add("talking");
   const finish=()=>{if(tk===B.token){B.token++;$("board").classList.remove("talking");done();}};
-  if(!synth||!autoRead){setTimeout(finish,Math.max(1800,words*380));return;}
+  if(!synth){setTimeout(finish,Math.max(1800,words*380));return;}
   hush2();
   setTimeout(()=>{if(tk!==B.token)return;
     const voice=pickVoice(/[\u0900-\u097F]/.test(text));
@@ -926,12 +926,14 @@ async function openBoard(row){
     row._script=script;startBoard(steps);
   }catch(x){if(!$("board").hidden)startBoard(fallbackSteps(msg));}
 }
-chat.addEventListener("click",e=>{const b=e.target.closest(".boardbtn");if(!b)return;openBoard(b.closest(".row"));});
+// phones (iPhone Safari especially) only allow speech that starts from a tap: unlock it on the tap itself
+function unlockSpeech(){if(!synth)return;try{synth.cancel();const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="en-IN";synth.speak(u);}catch(x){}}
+chat.addEventListener("click",e=>{const b=e.target.closest(".boardbtn");if(!b)return;unlockSpeech();openBoard(b.closest(".row"));});
 $("bsurf").addEventListener("click",()=>{if(!B.steps.length)return;bstop();B.playing=true;bnext();});
-$("bnext").addEventListener("click",()=>{if(!B.steps.length)return;bstop();B.playing=true;bnext();});
+$("bnext").addEventListener("click",()=>{if(!B.steps.length)return;unlockSpeech();bstop();B.playing=true;bnext();});
 $("bprev").addEventListener("click",()=>{bstop();B.playing=false;
   if(B.i>0){B.steps[B.i].el.remove();B.i--;const cur=B.steps[B.i].el;cur.classList.add("now");cur.scrollIntoView({block:"end"});}bstatus();});
-$("bplay").addEventListener("click",()=>{if(!B.steps.length)return;if(B.playing){B.playing=false;bstop();bstatus();}else{B.playing=true;bstatus();bnext();}});
+$("bplay").addEventListener("click",()=>{if(!B.steps.length)return;if(B.playing){B.playing=false;bstop();bstatus();}else{unlockSpeech();B.playing=true;bstatus();bnext();}});
 $("bclose").addEventListener("click",()=>{B.playing=false;bstop();$("board").hidden=true;});
 document.addEventListener("keydown",e=>{if($("board").hidden)return;if(e.key==="Escape")$("bclose").click();else if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();$("bnext").click();}else if(e.key==="ArrowLeft")$("bprev").click();});
 // Save as PDF: build a real PDF file on the phone, then share or download it
