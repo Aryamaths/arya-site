@@ -194,6 +194,34 @@ export default async function handler(req) {
     payload.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
   }
 
+  // Photo questions: a quick, cheap first read turns the photo into text, so the
+  // chapter banks can be searched for the same question before Arya answers.
+  const readPhoto = async () => {
+    const imgs = messages[messages.length - 1].content.filter(c => c.type === "image");
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 12000);
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", signal: ac.signal,
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: process.env.ARYA_READ_MODEL || "claude-haiku-5-5", max_tokens: 600,
+          messages: [{ role: "user", content: [...imgs, { type: "text", text: "Copy the maths/physics/chemistry question in this image as plain text, with its options if any. Output only the question text, nothing else." }] }],
+        }),
+      });
+      if (!r.ok) return "";
+      const j = await r.json();
+      return (j.content || []).map(c => c.text || "").join(" ");
+    } catch { return ""; } finally { clearTimeout(t); }
+  };
+  const addPhotoMatches = async () => {
+    if (!lastHasImage) return;
+    const text = await readPhoto();
+    const hits = pickPYQ(SEQ_PYQ, text + " " + lastText);
+    if (hits.length && !seq.length) {
+      payload.system.splice(payload.system.length - 1, 0, { type: "text", text: "PYQ BANK, Sequences and Series (JEE Main 2019-2024, verified answers; '(old syllabus)' = topic removed from NTA's 2024 syllabus, say so if you use it). Closest matches to the question in the student's photo:\n" + hits.join("\n") });
+    }
+  };
+
   const ask = () => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -214,6 +242,7 @@ export default async function handler(req) {
       send({ t: "ping" });
       const beat = setInterval(() => send({ t: "ping" }), 8000);
       try {
+        await addPhotoMatches();
         let up = await ask();
         // Claude busy or a passing hiccup: wait a moment and try once more
         if (up.status === 529 || up.status >= 500) { await new Promise(r => setTimeout(r, 1500)); up = await ask(); }
