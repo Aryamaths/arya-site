@@ -98,12 +98,14 @@ main{flex:1;overflow-y:auto}
 .pdfbtn.hot{color:#fff;background:var(--acc);border-radius:999px;padding:8px 16px;margin-left:8px;animation:p2 1.6s 3}
 @keyframes p2{0%,100%{box-shadow:0 0 0 0 #d9770666}50%{box-shadow:0 0 0 8px #d9770600}}
 .dots{display:inline-flex;align-items:center;gap:10px;padding:6px 0;color:var(--mut);font-size:15px}
-.dots svg{width:46px;height:22px;flex:none;overflow:visible}
-.dots .chalkline{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:chalkw 1.8s ease-in-out infinite}
-.dots .chalk{fill:currentColor;animation:chalkm 1.8s ease-in-out infinite}
-@keyframes chalkw{0%{stroke-dashoffset:60;opacity:1}70%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-@keyframes chalkm{0%{transform:translate(0,0)}70%{transform:translate(40px,0)}100%{transform:translate(40px,0);opacity:0}}
-@media (prefers-reduced-motion:reduce){.dots .chalkline,.dots .chalk{animation:none;stroke-dashoffset:0}}
+.dots svg{width:26px;height:26px;flex:none;overflow:visible;color:var(--acc)}
+.dots .spin{transform-origin:13px 13px;animation:aspin 3.2s linear infinite}
+.dots .glow{transform-origin:13px 13px;animation:aglow 1.6s ease-in-out infinite}
+.dots .word{transition:opacity .35s}
+.dots .word.out{opacity:0}
+@keyframes aspin{to{transform:rotate(360deg)}}
+@keyframes aglow{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.6;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.dots .spin,.dots .glow{animation:none}}
 @keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .err{text-align:center;color:#c2410c;font-size:14px;margin:16px 0}
 
@@ -483,7 +485,9 @@ function userRow(text,url){
 }
 function botRow(){
   const r=document.createElement("div");r.className="row a";
-  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><svg viewBox="0 0 46 22" aria-hidden="true"><path class="chalkline" d="M3 15 C 10 8, 16 18, 23 12 S 36 8, 43 13"/><g class="chalk"><rect x="0" y="11" width="9" height="4" rx="1.5" transform="rotate(-25 4 13)"/></g></svg><span>Arya is thinking…</span></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn" title="Arya writes the working on a blackboard and explains each step aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M6 8.5c1.2-1.4 2.4 1.4 3.6 0M6 12h5.5M14.5 13.5l3-4"/><path d="M8 20.5l2-4M16 20.5l-2-4"/></svg><span>Explain on board</span></button></div>';
+  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="glow" cx="13" cy="13" r="9" fill="currentColor"/><path class="spin" d="M13 2 L15.2 10.8 L24 13 L15.2 15.2 L13 24 L10.8 15.2 L2 13 L10.8 10.8 Z" fill="currentColor"/></svg><span class="word">Reading your question…</span></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn" title="Arya writes the working on a blackboard and explains each step aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M6 8.5c1.2-1.4 2.4 1.4 3.6 0M6 12h5.5M14.5 13.5l3-4"/><path d="M8 20.5l2-4M16 20.5l-2-4"/></svg><span>Explain on board</span></button></div>';
+  {const w=r.querySelector(".dots .word"),steps=[[2500,"Thinking…"],[6500,"Solving step by step…"],[15000,"Checking the answer…"],[30000,"Almost there…"]];
+    steps.forEach(([ms,t])=>setTimeout(()=>{if(!w.isConnected)return;w.classList.add("out");setTimeout(()=>{w.textContent=t;w.classList.remove("out");},350);},ms));}
   chat.appendChild(r);return r;
 }
 function err(t){const d=document.createElement("p");d.className="err";d.textContent=t;chat.appendChild(d);down();}
