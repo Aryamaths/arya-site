@@ -3,6 +3,7 @@
 // The Anthropic API key stays here on the server and never reaches the browser.
 
 import { PARABOLA_PYQ } from "../lib/pyq-parabola.js";
+import { MAIN2025_PYQ } from "../lib/pyq-main-2025.js";
 
 export const config = { runtime: "edge" };
 
@@ -77,7 +78,7 @@ OLYMPIAD PROBLEMS (IOQM, RMO, INMO, IMO)
 - Be honest: if you are not sure a step is correct, say so clearly instead of hiding the gap. Never claim a wrong proof is complete.
 
 JEE PAST YEAR QUESTIONS (PYQs)
-- If a "PYQ BANK" section is given below, those questions and answers are verified: use them first for that chapter, quote the question exactly as written there, and name the exam, date and shift shown. Never change its numbers or options. If a line has a NOTE (for example a book misprint), follow the NOTE.
+- If a "PYQ BANK" section is given below, those questions and answers are verified: use them first for that chapter or paper, quote the question exactly as written there, and name the exam, date and shift shown. Never change its numbers or options. If a line has a NOTE (for example a book misprint), follow the NOTE.
 - Otherwise, give a question as a real PYQ only if you found it through web search on a reliable source; then name the year, shift and source. One question at a time; do not show the answer until the student tries.
 - Otherwise say in one line that you can't confirm the exact past-paper wording, and give a question of the same type clearly labelled "JEE-level practice". Never invent a year or shift.
 
@@ -167,6 +168,10 @@ export default async function handler(req) {
   const recent = messages.slice(-4).map(m => m.content.map(c => c.text || "").join(" ")).join(" ");
   const banks = [];
   if (/parabol/i.test(recent)) banks.push(PARABOLA_PYQ);
+  // JEE Main 2025 full papers: added for PYQ talk, for any photo question, or when the topic matches one of its questions.
+  const lastHasImage = messages[messages.length - 1].content.some(c => c.type === "image");
+  const main2025 = /2025|pyq|previous year|jee main|shift|relation|equivalence|complex|matri|determinant|binomial|probabilit|locus|ellipse|parabol|circle|chord|shortest distance|limit|integra|area|differential|vector|quadratic|roots|progression|\bA\.?P\b|sequence|permutation|combination|arrange|variance|continu|differentiab|minimum|maximum|inverse|sin\^?-1|plane|line/i;
+  if (lastHasImage || main2025.test(recent)) banks.push(MAIN2025_PYQ);
 
   const payload = {
     model: process.env.ARYA_MODEL || "claude-sonnet-5-5",
