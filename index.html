@@ -6,7 +6,7 @@
 <title>Arya – Your AI JEE Tutor</title>
 <meta name="description" content="Arya is an AI tutor by Deepak Sir for Maths, Physics and Chemistry: school, JEE, Olympiad, plus college and research maths. Ask by typing, speaking or sending a photo.">
 <meta name="theme-color" content="#d97706">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light dark" id="csmeta">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Arya">
@@ -151,7 +151,7 @@ textarea{width:100%;resize:none;border:none;outline:none;background:none;font-si
 :root{--bg:#FBFCFE;--panel:#FFFFFF;--ink:#1B2A4A;--mut:#66708A;--line:#DCE3EE;--acc:#D97706;--acct:#B45309;--acc2:#FFF3E2;--user:#EDF2F9;--grid:#EBF0F7;--doodle:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0A0F1E;--panel:#131A2C;--ink:#EEF1F8;--mut:#9BA5BC;--line:#262F47;--acc:#E8920F;--acct:#F2A23A;--acc2:#2A2418;--user:#1A2338;--grid:#111827;--doodle:none}}
 :root[data-theme=dark]{--bg:#0A0F1E;--panel:#131A2C;--ink:#EEF1F8;--mut:#9BA5BC;--line:#262F47;--acc:#E8920F;--acct:#F2A23A;--acc2:#2A2418;--user:#1A2338;--grid:#111827;--doodle:none}
-:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:only light}
 body{font-family:"Hind",system-ui,sans-serif;font-size:17px;line-height:1.6;
   background-color:var(--bg);background-attachment:fixed}
 .brand,h1,.a .msg h3,#gate h2,.dhead b{font-family:"Baloo 2",system-ui,sans-serif}
@@ -958,6 +958,8 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
   const moon='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',sun='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',auto='<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>';
   let t=store.get("arya_theme")||"dark";
   const apply=()=>{if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t);
+    // "only light" stops phone browsers (Chrome's auto dark mode) from darkening the Day sky
+    const cm=document.getElementById("csmeta");if(cm)cm.content=t==="light"?"only light":t==="dark"?"dark":"light dark";
     b.querySelector("svg").innerHTML=t==="dark"?moon:t==="light"?sun:auto;b.querySelector(".lbl").textContent=names[t];b.title=tips[t];b.setAttribute("aria-label",tips[t]);};
   b.addEventListener("click",()=>{t=t==="auto"?"dark":t==="dark"?"light":"auto";store.set("arya_theme",t);apply();});
   apply();
@@ -991,8 +993,8 @@ $("lang").addEventListener("click",()=>{lang=lang==="hi-IN"?"en-IN":"hi-IN";stor
     const fb=add("filter",{id:"mwblur",x:"-20%",y:"-50%",width:"140%",height:"200%"},null,defs);add("feGaussianBlur",{stdDeviation:String(Math.round(Math.min(W,H)*.04))},null,fb);
     // daytime clouds (shown only in Day mode)
     const cf=add("filter",{id:"cloudblur",x:"-30%",y:"-60%",width:"160%",height:"220%"},null,defs);add("feGaussianBlur",{stdDeviation:"6"},null,cf);
-    [[.14,.20,1],[.70,.34,.8],[.30,.62,.9],[.82,.80,1.1]].forEach(([cx,cy,k])=>{const g=add("g",{class:"cloud",filter:"url(#cloudblur)",opacity:".75"});
-      const w=Math.min(W,H)*.16*k;[[0,0,1],[.55,-.25,.8],[1.05,0,.9],[.5,.15,1.1]].forEach(([dx,dy,z])=>add("ellipse",{cx:(W*cx+dx*w).toFixed(1),cy:(H*cy+dy*w).toFixed(1),rx:(w*.55*z).toFixed(1),ry:(w*.32*z).toFixed(1),fill:"#fff"},null,g));});
+    [[.14,.20,1],[.70,.34,.8],[.30,.62,.9],[.82,.80,1.1]].forEach(([cx,cy,k])=>{const g=add("g",{class:"cloud",filter:"url(#cloudblur)",opacity:".6"});
+      const w=Math.min(W,H)*.11*k;[[0,0,1],[.55,-.25,.8],[1.05,0,.9],[.5,.15,1.1]].forEach(([dx,dy,z])=>add("ellipse",{cx:(W*cx+dx*w).toFixed(1),cy:(H*cy+dy*w).toFixed(1),rx:(w*.55*z).toFixed(1),ry:(w*.32*z).toFixed(1),fill:"#fff"},null,g));});
     // Day: soft hills on the horizon and a paper plane flying along a parabola
     {const day=add("g",{class:"dayonly"});
       const hg=add("linearGradient",{id:"hill1",x1:"0",y1:"0",x2:"0",y2:"1"},null,defs);add("stop",{offset:"0","stop-color":"#c9b8e8"},null,hg);add("stop",{offset:"1","stop-color":"#f4cdb8"},null,hg);
