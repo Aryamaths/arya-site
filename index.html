@@ -72,10 +72,11 @@ main{flex:1;overflow-y:auto}
 .a .msg code{background:var(--acc2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .a .msg h3{font-size:17px;font-weight:800;margin:16px 0 6px;color:var(--acc)}
 .a .msg h3:first-child{margin-top:0}
-.a .msg .trick{margin:16px 0 6px;padding:10px 14px 12px;border-radius:14px;border:1.5px dashed light-dark(#d97706,#f6c35a);background:light-dark(#fff7e6,#f6c35a14)}
-.a .msg .trick h3{margin:0 0 6px;color:light-dark(#b45309,#f6c35a)}
-.a .msg .trick p:last-child{margin-bottom:0}
-.pdfdoc .trick{margin:14px 0;padding:8px 12px;border:1.5px dashed #d97706;border-radius:10px;background:#fff7e6}
+.a .msg .trick{margin:14px 0 4px;padding-top:10px;border-top:1px solid light-dark(#0001,#fff2)}
+.a .msg .trick h3{margin:0 0 4px;font-size:15px;color:light-dark(#b45309,#f6c35a)}
+.a .msg .trick p{margin:2px 0}
+.a .msg .trickask{border:none;background:none;padding:6px 0;margin-top:2px;font:inherit;font-size:13px;font-weight:700;color:light-dark(#b45309,#f6c35a);cursor:pointer;min-height:32px}
+.pdfdoc .trickask{display:none}
 .a .msg .fx{background:var(--acc2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 14px;margin:10px 0;font-weight:600;overflow-x:auto}
 .a .msg hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 .status{color:var(--mut);font-size:14px;font-style:italic}
@@ -442,7 +443,7 @@ function mdText(src){
   const close=()=>{if(list){h+=`</${list}>`;list=null;}};
   let trick=false;
   for(const raw of L){const l=raw.trim();let m;
-    if(m=l.match(/^#{1,4}\s+(.*)/)){close();if(trick){h+="</div>";trick=false;}
+    if(m=l.match(/^#{1,4}\s+(.*)/)){close();if(trick){h+='<button type="button" class="trickask">Explain this trick →</button></div>';trick=false;}
       if(/quick\s*trick/i.test(m[1])){trick=true;h+=`<div class="trick"><h3><span aria-hidden="true">⚡</span> ${inl(m[1].replace(/^[^A-Za-z]*/,""))}</h3>`;}
       else h+=`<h3>${inl(m[1])}</h3>`;}
     else if(m=l.match(/^&gt;\s?(.*)/)){close();h+=`<div class="fx">${inl(m[1])}</div>`;}
@@ -452,7 +453,7 @@ function mdText(src){
     else if(!l){close();}
     else{close();h+=`<p>${inl(l)}</p>`;}
   }
-  close();if(trick)h+="</div>";return h;
+  close();if(trick)h+='<button type="button" class="trickask">Explain this trick →</button></div>';return h;
 }
 function hideOpenMath(t){
   if(((t.match(/\$\$/g)||[]).length)%2)return t.slice(0,t.lastIndexOf("$$"));
@@ -908,6 +909,8 @@ async function deliverPdf(file){
   const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
+chat.addEventListener("click",e=>{const t=e.target.closest(".trickask");if(!t||busy)return;
+  q.value="Explain the Quick Trick of your last answer step by step: why it works and how to spot it in other questions.";upd();$("f").requestSubmit();});
 chat.addEventListener("click",async e=>{
   const b=e.target.closest(".pdfbtn");if(!b)return;
   const msg=b.closest(".body").querySelector(".msg");if(!msg)return;
