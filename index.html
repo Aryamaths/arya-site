@@ -87,6 +87,16 @@ main{flex:1;overflow-y:auto}
 .listen{display:none;margin-top:6px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .listen svg{width:15px;height:15px}
 .has-tts .listen{display:inline-flex}
+.fullbtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
+.fullbtn svg{width:15px;height:15px}
+.row.a:has(.dots) .fullbtn{display:none}
+#fullv{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(56px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+#fullv .row.a{max-width:1100px;margin:0 auto;display:block}
+#fullv .msg{font-size:18px;line-height:1.75;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;margin:0;padding:0}
+#fullv .msg .fig svg{max-width:560px}
+#fullv .trickask{display:none}
+#fullx{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;z-index:51;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
+body.fullopen{overflow:hidden}
 .pdfbtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .pdfbtn svg{width:15px;height:15px}
 /* Save as PDF shows only when the student asked for a PDF, paper, worksheet, test or notes */
@@ -485,7 +495,7 @@ function userRow(text,url){
 }
 function botRow(){
   const r=document.createElement("div");r.className="row a";
-  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="glow" cx="13" cy="13" r="9" fill="currentColor"/><path class="spin" d="M13 2 L15.2 10.8 L24 13 L15.2 15.2 L13 24 L10.8 15.2 L2 13 L10.8 10.8 Z" fill="currentColor"/></svg><span class="word">Reading your question…</span></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn" title="Arya writes the working on a blackboard and explains each step aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M6 8.5c1.2-1.4 2.4 1.4 3.6 0M6 12h5.5M14.5 13.5l3-4"/><path d="M8 20.5l2-4M16 20.5l-2-4"/></svg><span>Explain on board</span></button></div>';
+  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="glow" cx="13" cy="13" r="9" fill="currentColor"/><path class="spin" d="M13 2 L15.2 10.8 L24 13 L15.2 15.2 L13 24 L10.8 15.2 L2 13 L10.8 10.8 Z" fill="currentColor"/></svg><span class="word">Reading your question…</span></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="fullbtn" title="Open this answer on the full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn" title="Arya writes the working on a blackboard and explains each step aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M6 8.5c1.2-1.4 2.4 1.4 3.6 0M6 12h5.5M14.5 13.5l3-4"/><path d="M8 20.5l2-4M16 20.5l-2-4"/></svg><span>Explain on board</span></button></div>';
   {const w=r.querySelector(".dots .word"),steps=[[2500,"Thinking…"],[6500,"Solving step by step…"],[15000,"Checking the answer…"],[30000,"Almost there…"]];
     steps.forEach(([ms,t])=>setTimeout(()=>{if(!w.isConnected)return;w.classList.add("out");setTimeout(()=>{w.textContent=t;w.classList.remove("out");},350);},ms));}
   chat.appendChild(r);return r;
@@ -913,6 +923,15 @@ async function deliverPdf(file){
   const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
+chat.addEventListener("click",e=>{const b=e.target.closest(".fullbtn");if(!b)return;
+  const src=b.closest(".row").querySelector(".msg");if(!src)return;
+  const v=document.createElement("div");v.id="fullv";v.setAttribute("role","dialog");v.setAttribute("aria-label","Answer on full screen");
+  v.innerHTML='<div class="row a"><div class="msg"></div></div>';v.querySelector(".msg").innerHTML=src.innerHTML;
+  const x=document.createElement("button");x.id="fullx";x.type="button";x.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close';
+  const close=()=>{v.remove();x.remove();document.body.classList.remove("fullopen");removeEventListener("keydown",esc);};
+  const esc=e=>{if(e.key==="Escape")close();};
+  x.addEventListener("click",close);addEventListener("keydown",esc);
+  document.body.append(v,x);document.body.classList.add("fullopen");x.focus();});
 chat.addEventListener("click",e=>{const t=e.target.closest(".trickask");if(!t||busy)return;
   q.value="Explain the Quick Trick of your last answer step by step: why it works and how to spot it in other questions.";upd();$("f").requestSubmit();});
 chat.addEventListener("click",async e=>{
