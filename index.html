@@ -98,6 +98,22 @@ main{flex:1;overflow-y:auto}
 #fullv .trickask{display:none}
 #fullx{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;z-index:51;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
 body.fullopen{overflow:hidden}
+.sharebtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
+.sharebtn svg{width:15px;height:15px}
+.row.a:has(.dots) .sharebtn{display:none}
+.shold{position:fixed;left:-10000px;top:0}
+.scard{width:560px;background:linear-gradient(160deg,#0b1430,#141c3a 55%,#231c4a);color:#eef1f8;font:16px/1.6 "Hind",system-ui,sans-serif;padding:22px 24px 16px;border-radius:0}
+.scard .sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.scard .sh i{width:30px;height:30px;border-radius:9px;background:#E8920F;display:grid;place-items:center;font:800 18px/1 "Baloo 2",sans-serif;color:#fff;font-style:normal}
+.scard .sh b{font:800 22px/1 "Baloo 2",sans-serif}
+.scard .sq{background:#ffffff12;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600;white-space:pre-wrap}
+.scard .sa h3{color:#F2A23A;font:700 18px/1.3 "Baloo 2",sans-serif;margin:14px 0 6px}
+.scard .sa p{margin:0 0 8px}.scard .sa ul,.scard .sa ol{padding-left:22px;margin:0 0 8px}
+.scard .sa .fx{background:#2A2418;border-left:4px solid #E8920F;border-radius:8px;padding:8px 12px;margin:10px 0;font-weight:600}
+.scard .sa .trickask{display:none}.scard .sa .trick{border-top:1px solid #ffffff22;margin-top:12px;padding-top:8px}.scard .sa .trick h3{color:#f6c35a;margin-top:0}
+.scard .sa svg{color:#eef1f8;max-width:100%}
+.scard .sf{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid #ffffff22;font-size:13px;color:#c9d4ff}
+.scard .sf b{color:#F2A23A}
 .pdfbtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .pdfbtn svg{width:15px;height:15px}
 /* Save as PDF shows only when the student asked for a PDF, paper, worksheet, test or notes */
@@ -532,7 +548,7 @@ function userRow(text,url){
 }
 function botRow(){
   const r=document.createElement("div");r.className="row a";
-  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="glow" cx="13" cy="13" r="9" fill="currentColor"/><path class="spin" d="M13 2 L15.2 10.8 L24 13 L15.2 15.2 L13 24 L10.8 15.2 L2 13 L10.8 10.8 Z" fill="currentColor"/></svg><span class="word">Reading your question…</span></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="fullbtn" title="Open this answer on the full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn" title="Arya writes the working on a blackboard and explains each step aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M6 8.5c1.2-1.4 2.4 1.4 3.6 0M6 12h5.5M14.5 13.5l3-4"/><path d="M8 20.5l2-4M16 20.5l-2-4"/></svg><span>Explain on board</span></button></div>';
+  r.innerHTML=AV+'<div class="body"><div class="msg"><span class="dots"><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="glow" cx="13" cy="13" r="9" fill="currentColor"/><path class="spin" d="M13 2 L15.2 10.8 L24 13 L15.2 15.2 L13 24 L10.8 15.2 L2 13 L10.8 10.8 Z" fill="currentColor"/></svg><span class="word">Reading your question…</span></span></div><div class="srcs"></div><button type="button" class="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Listen</button><button type="button" class="fullbtn" title="Open this answer on the full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button><button type="button" class="sharebtn" title="Share this solution as an image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button><button type="button" class="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Save as PDF</button><button type="button" class="boardbtn" title="Arya writes the working on a blackboard and explains each step aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M6 8.5c1.2-1.4 2.4 1.4 3.6 0M6 12h5.5M14.5 13.5l3-4"/><path d="M8 20.5l2-4M16 20.5l-2-4"/></svg><span>Explain on board</span></button></div>';
   {const w=r.querySelector(".dots .word"),steps=[[2500,"Thinking…"],[6500,"Solving step by step…"],[15000,"Checking the answer…"],[30000,"Almost there…"]];
     steps.forEach(([ms,t])=>setTimeout(()=>{if(!w.isConnected)return;w.classList.add("out");setTimeout(()=>{w.textContent=t;w.classList.remove("out");},350);},ms));}
   chat.appendChild(r);return r;
@@ -1026,6 +1042,27 @@ async function deliverPdf(file){
   const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
+/* ---------- Share: the solution as a neat image with the Arya name, for WhatsApp, Telegram, Reddit ---------- */
+const H2C="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=H2C;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
+chat.addEventListener("click",async e=>{const b=e.target.closest(".sharebtn");if(!b||b._busy)return;
+  const row=b.closest(".row"),msg=row.querySelector(".msg");if(!msg)return;
+  let qtext="";for(let p=row.previousElementSibling;p;p=p.previousElementSibling){if(p.classList.contains("u")){qtext=(p.querySelector(".msg")?.textContent||"").trim();break;}}
+  const label=b.lastChild,before=label.textContent;b._busy=true;label.textContent=" Making image…";
+  const hold=document.createElement("div");hold.className="shold";
+  hold.innerHTML='<div class="scard"><div class="sh"><i>A</i><b>Arya</b></div>'+(qtext?'<div class="sq"></div>':'')+'<div class="sa"></div><div class="sf"><span>Solved by <b>Arya</b>, AI maths tutor</span><span>askarya.in</span></div></div>';
+  if(qtext)hold.querySelector(".sq").textContent=qtext.slice(0,400);
+  hold.querySelector(".sa").innerHTML=msg.innerHTML;hold.querySelectorAll(".sa .trickask").forEach(x=>x.remove());
+  document.body.appendChild(hold);
+  try{await loadH2C();
+    const cv=await html2canvas(hold.firstChild,{scale:2,backgroundColor:"#0b1430",useCORS:true});
+    const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+    const file=new File([blob],"Arya-solution.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Solved by Arya",text:"Solved by Arya · askarya.in"});}catch(x){}}
+    else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+  }catch(x){err("Could not make the image. Please try again.");}
+  finally{hold.remove();b._busy=false;label.textContent=before;}
+});
 chat.addEventListener("click",e=>{const b=e.target.closest(".fullbtn");if(!b)return;
   const src=b.closest(".row").querySelector(".msg");if(!src)return;
   const v=document.createElement("div");v.id="fullv";v.setAttribute("role","dialog");v.setAttribute("aria-label","Answer on full screen");
