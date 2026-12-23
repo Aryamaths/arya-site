@@ -308,8 +308,15 @@ body.fresh #insp{display:flex}
   body.fresh #insp{order:-1;margin:0 auto 12px;width:100%;box-sizing:border-box}
   body.fresh .dock>.box{width:100%;box-sizing:border-box;align-self:stretch}
   .box .bar,.box .tools{min-width:0}#mode{padding-left:10px!important;padding-right:10px!important}
-  #insp{padding:10px 12px}
-  #insp .art{width:52px;height:52px}
+  /* slim card on phones: picture, name and "tap to read", no long text */
+  #insp{padding:8px 12px;gap:10px}
+  #insp p{display:none}
+  #insp .art{width:44px!important;height:44px!important;font-size:12.5px;border-radius:10px}
+  #insp .art svg{width:36px;height:36px}
+  #insp small{font-size:10.5px}
+  #insp b{font-size:14.5px;line-height:1.25}
+  #insp .more{margin-top:2px;font-size:12px}
+
 }
 </style>
 </head>
