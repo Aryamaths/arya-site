@@ -380,6 +380,7 @@ body.fresh #insp{display:flex}
   </form>
   <div id="chips">
     <button type="button" data-a="photo">📷 Photo se poochho</button>
+    <button type="button" data-a="check">✅ Meri galti dhoondo</button>
     <button type="button" data-a="talk" id="chiptalk">🎙 Bolkar poochho</button>
     <button type="button" data-a="test">📝 10-question test</button>
     <button type="button" data-a="tough">🎯 Tough JEE question</button>
@@ -635,6 +636,7 @@ $("f").addEventListener("submit",e=>{
  $("greet").textContent=g+" Aaj kya solve karein?";}
 $("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a;
   if(a==="photo")$("file").click();
+  else if(a==="check"){q.value="Check my solution and find exactly where I went wrong.";upd();$("file").click();}
   else if(a==="talk")startRec();
   else{q.value=a==="test"?"Make a 10-question JEE Main test on ":"Give me one tough JEE Advanced question on ";upd();q.focus();q.setSelectionRange(q.value.length,q.value.length);}
 });
