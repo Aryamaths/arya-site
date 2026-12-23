@@ -276,6 +276,11 @@ body.fresh #insp{display:flex}
 @media (min-width:1180px){#insp{display:flex;position:fixed;left:18px;bottom:18px;width:270px;margin:0;z-index:2;opacity:.92}body.fresh #insp{position:fixed}}
 @media (max-height:470px) and (max-width:1179px){body.fresh #insp{display:none}}
 
+/* the sky is only for the home page; once a chat starts, a plain, clean background for easy reading */
+#sky,#meteor{transition:opacity .5s ease}
+body:not(.fresh) #sky,body:not(.fresh) #meteor{opacity:0;visibility:hidden}
+:root[data-theme] body:not(.fresh),:root body:not(.fresh){background-image:none!important}
+:root[data-theme] body:not(.fresh) .a .msg{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:none}
 /* phones: Arya's answer uses the full width of the screen */
 @media (max-width:700px){#chat{padding-left:8px;padding-right:8px}.row.a{display:block}.a .av{display:none}.a .msg{margin-left:0;padding:8px 12px 10px}.a .body>button{margin-left:12px}}
 /* ---------- Sky: twinkling stars, a faint galaxy, and maths constellations ---------- */
