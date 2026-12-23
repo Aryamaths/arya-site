@@ -84,6 +84,8 @@ main{flex:1;overflow-y:auto}
 .has-tts .listen{display:inline-flex}
 .pdfbtn{display:inline-flex;margin:6px 0 0 14px;border:none;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:32px;align-items:center;gap:6px}
 .pdfbtn svg{width:15px;height:15px}
+/* Save as PDF shows only when the student asked for a PDF, paper, worksheet, test or notes */
+.row .pdfbtn:not(.hot):not(.pdfcard){display:none}
 .pdfcard{display:flex;align-items:center;gap:12px;margin:12px 0 0 0;width:100%;max-width:380px;border:1px solid var(--acc);background:var(--acc2);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;color:var(--ink)}
 .pdfcard .ic{flex:none;width:40px;height:48px;border-radius:6px;background:#dc2626;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px}
 .pdfcard b{display:block;font-size:14px}
@@ -574,9 +576,9 @@ async function run(row){
     saveChat();
     row.querySelector(".listen").dataset.t=text;
     const asked=(hist[hist.length-2]||{}).text||"";
-    if(/pdf|print|paper|worksheet|test/i.test(asked))row.querySelector(".pdfbtn").classList.add("hot");
+    if(/pdf|पीडीएफ|print|प्रिंट|paper|worksheet|test|notes|download/i.test(asked))row.querySelector(".pdfbtn").classList.add("hot");
     // asked for a PDF: show a ready-to-save PDF file card
-    if(/pdf/i.test(asked)){
+    if(/pdf|पीडीएफ/i.test(asked)){
       const c=document.createElement("button");c.type="button";c.className="pdfbtn pdfcard";
       const name="Arya_"+(asked.match(/p\s*&\s*c|permutation|binomial|circle|straight line|sequence|probability|matrix|matrices|integration|limit/i)||["Paper"])[0].replace(/\W+/g,"_")+"_"+new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short"}).replace(/\s/g,"")+".pdf";
       c.innerHTML='<span class="ic">PDF</span><span><b></b><small>Tap to open, then Share → Save to Files</small></span>';
