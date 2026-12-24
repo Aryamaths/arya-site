@@ -806,10 +806,39 @@ function pickVoice(hindi){
   }
   return vs.find(v=>/^en/.test(v.lang)&&good(v))||vs.find(v=>/^en/.test(v.lang))||null;
 }
-function hush2(){if(!synth)return;try{synth.pause();synth.cancel();synth.resume();synth.cancel();}catch(x){}}
+/* ---------- natural voice from the server (Sarvam AI). Falls back to the phone's voice if not set up ---------- */
+let cloudOK=true,cloudAudio=null,cloudTok=0;const cloudCache=new Map();
+// one audio player, unlocked on the first tap (iPhone only lets audio play from a player a tap has started)
+const cloudEl=new Audio();cloudEl.preload="auto";let cloudUnlocked=false;
+const SILENT="data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+function unlockCloud(){if(cloudUnlocked)return;cloudUnlocked=true;try{cloudEl.src=SILENT;const p=cloudEl.play();if(p)p.catch(()=>{cloudUnlocked=false;});}catch(x){cloudUnlocked=false;}}
+addEventListener("pointerdown",unlockCloud,{capture:true});addEventListener("keydown",unlockCloud,{capture:true});
+function chunkText(s,max){const sent=s.replace(/\n+/g,". ").match(/[^.!?।]+[.!?।]*/g)||[s];const out=[];let cur="";
+  for(const x of sent){const y=x.trim();if(!y)continue;if((cur+" "+y).length>max&&cur){out.push(cur);cur=y;}else cur=cur?cur+" "+y:y;}
+  if(cur)out.push(cur);return out;}
+async function cloudClip(t){if(cloudCache.has(t))return cloudCache.get(t);
+  const p=fetch("/api/tts",{method:"POST",headers:{"content-type":"application/json","x-arya-code":code},body:JSON.stringify({text:t})})
+    .then(async r=>{if(r.status===501){cloudOK=false;throw new Error("off");}if(!r.ok)throw new Error("tts "+r.status);const d=await r.json();return "data:"+d.mime+";base64,"+d.audio;});
+  cloudCache.set(t,p);p.catch(()=>cloudCache.delete(t));if(cloudCache.size>40)cloudCache.delete(cloudCache.keys().next().value);return p;}
+function cloudStop(){cloudTok++;if(cloudAudio){try{cloudAudio.pause();}catch(x){}cloudAudio=null;}}
+// plays the text with the natural voice; resolves true when finished, false if it could not (then use the phone voice)
+async function cloudSay(text){if(!cloudOK)return false;const tk=++cloudTok;const parts=chunkText(text,600);if(!parts.length)return true;
+  try{let next=cloudClip(parts[0]);
+    for(let i=0;i<parts.length;i++){const src=await next;if(tk!==cloudTok)return true;if(i+1<parts.length)next=cloudClip(parts[i+1]);
+      await new Promise((ok,no)=>{const a=cloudEl;cloudAudio=a;a.onended=ok;a.onerror=no;a.src=src;a.play().catch(no);});
+      if(tk!==cloudTok)return true;}
+    cloudAudio=null;return true;
+  }catch(x){cloudAudio=null;return tk!==cloudTok;}}
+function hush2(){cloudStop();if(!synth)return;try{synth.pause();synth.cancel();synth.resume();synth.cancel();}catch(x){}}
 function say(t){
-  if(!synth||listening)return;hush2();
-  const s=plain(t),hindi=/[\u0900-\u097F]/.test(s),voice=pickVoice(hindi);
+  if(listening)return;hush2();
+  const s0=plain(t);
+  if(cloudOK){cloudSpeaking=true;cloudSay(s0).then(ok=>{cloudSpeaking=false;if(!ok&&synth)phoneSay(s0);});return;}
+  if(synth)phoneSay(s0);
+}
+let cloudSpeaking=false;
+function phoneSay(s){
+  const hindi=/[\u0900-\u097F]/.test(s),voice=pickVoice(hindi);
   // join sentences into longer pieces so the voice flows without stopping after every line
   const sent=s.replace(/\n+/g,". ").match(/[^.!?।]+[.!?।]*/g)||[s];
   const parts=[];let cur="";
@@ -819,7 +848,7 @@ function say(t){
 }
 $("stopv").addEventListener("click",()=>{hush2();$("stopv").hidden=true;});
 // show the Stop button only while Arya is speaking
-if(synth)setInterval(()=>{$("stopv").hidden=!(synth.speaking||synth.pending);},300);
+setInterval(()=>{$("stopv").hidden=!(cloudSpeaking||(synth&&(synth.speaking||synth.pending)));},300);
 if(synth){document.body.classList.add("has-tts");$("spk").style.display="flex";synth.getVoices();
   if("onvoiceschanged" in synth)synth.onvoiceschanged=()=>synth.getVoices();}
 // iPhone and iPad only let a page speak after a tap has "woken up" the voice.
@@ -870,15 +899,18 @@ function bstatus(){$("bplay").textContent=B.playing?"⏸":"▶";$("bplay").setAt
 function speakThen(text,done){
   const tk=++B.token;const words=text.split(/\s+/).length;$("board").classList.add("talking");
   const finish=()=>{if(tk===B.token){B.token++;$("board").classList.remove("talking");done();}};
-  if(!synth){setTimeout(finish,Math.max(1800,words*380));return;}
   hush2();
+  if(cloudOK){cloudSay(text).then(ok=>{if(tk!==B.token)return;if(ok)finish();else phoneThen();});return;}
+  phoneThen();
+  function phoneThen(){
+  if(!synth){setTimeout(finish,Math.max(1800,words*380));return;}
   setTimeout(()=>{if(tk!==B.token)return;
     const voice=pickVoice(/[\u0900-\u097F]/.test(text));
     const parts=text.match(/[^.!?।]+[.!?।]*/g)||[text];let left=parts.length;
     for(const p of parts){const u=new SpeechSynthesisUtterance(p.trim()||" ");if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang="en-IN";u.rate=0.95;
       u.onend=u.onerror=()=>{if(--left<=0)finish();};synth.speak(u);}
     setTimeout(finish,words*700+5000); // safety net if the phone never says "finished"
-  },150);
+  },150);}
 }
 // write a step on the board line by line, left to right, with a chalk following the writing
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
