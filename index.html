@@ -662,7 +662,7 @@ async function run(row){
       c.querySelector("b").textContent=name;
       row.querySelector(".body").appendChild(c);
     }
-    if(autoRead)say(text);
+    if(autoRead)say(text,false); // automatic read-out uses the free phone voice; the natural voice plays when Listen is tapped
   }catch(x){
     if(x.message==="code"){pending=row;out.innerHTML="";askCode();return;}
     row.remove();hist.pop();
@@ -830,10 +830,10 @@ async function cloudSay(text){if(!cloudOK)return false;const tk=++cloudTok;const
     cloudAudio=null;return true;
   }catch(x){cloudAudio=null;return tk!==cloudTok;}}
 function hush2(){cloudStop();if(!synth)return;try{synth.pause();synth.cancel();synth.resume();synth.cancel();}catch(x){}}
-function say(t){
+function say(t,useCloud=true){
   if(listening)return;hush2();
   const s0=plain(t);
-  if(cloudOK){cloudSpeaking=true;cloudSay(s0).then(ok=>{cloudSpeaking=false;if(!ok&&synth)phoneSay(s0);});return;}
+  if(cloudOK&&useCloud){cloudSpeaking=true;cloudSay(s0).then(ok=>{cloudSpeaking=false;if(!ok&&synth)phoneSay(s0);});return;}
   if(synth)phoneSay(s0);
 }
 let cloudSpeaking=false;
